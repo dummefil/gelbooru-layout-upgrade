@@ -17,7 +17,9 @@ One Tampermonkey userscript for **Gelbooru** and **Rule34.xxx**. It includes the
 
 ## GitHub Actions
 
-Successful builds on `main` publish the tested userscript to [GitHub Releases](https://github.com/dummefil/gelbooru-layout-upgrade/releases). To publish a new version, bump `@version` in [userscript.meta](./userscript.meta) and rebuild. The release tag follows that version (e.g. `v2.0.0`); existing releases are never overwritten.
+Each successful new commit on `main` publishes the tested userscript to [GitHub Releases](https://github.com/dummefil/gelbooru-layout-upgrade/releases). The builder increments the patch number from the latest reachable release tag (e.g. `v2.0.0` → `v2.0.1`). The tag and the bundled `@version` match. Rebuilding the same released commit keeps its version. Pull requests never publish releases.
+
+The version in [userscript.meta](./userscript.meta) sets the major/minor series and minimum patch. Change it only to start a new series or set a higher minimum. Run `git fetch --tags` before local builds; without Git history the builder uses the metadata version. Tampermonkey checks the latest release for updates.
 
 [Build userscript](https://github.com/dummefil/gelbooru-layout-upgrade/actions/workflows/build.yml) runs on pushes, pull requests and manual dispatch. Open a successful run and download **booru-layout-upgrade.user.js** under **Artifacts**. The file is stored without a ZIP wrapper for 90 days. GitHub requires sign-in to download workflow artifacts.
 

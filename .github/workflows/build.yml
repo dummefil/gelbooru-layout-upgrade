@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+# A main build must see the tag created by the previous successful release.
+concurrency: ${{ github.ref == 'refs/heads/main' && 'userscript-release' || github.run_id }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,6 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -41,7 +45,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    concurrency: userscript-release
     permissions:
       contents: write
     steps:
@@ -65,7 +68,7 @@ jobs:
 
           tag="v$version"
           if gh release view "$tag" > /dev/null 2>&1; then
-            echo "$tag is already published. Bump @version to release a new build."
+            echo "$tag is already published. Nothing to do."
             exit 0
           fi
 

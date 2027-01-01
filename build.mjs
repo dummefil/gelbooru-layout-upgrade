@@ -1,5 +1,28 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { build, context } from 'esbuild';
+
+function git(...args) {
+    return execFileSync('git', args, { encoding: 'utf8' }).trim();
+}
+
+function userscriptHeader() {
+    const header = readFileSync('userscript.meta', 'utf8').trimEnd();
+    const version = header.match(/^\/\/ @version[ \t]+(\d+\.\d+)\.(\d+)$/m);
+    if (!version) throw new Error('Expected @version major.minor.patch in userscript.meta');
+    if (!existsSync('.git')) return header;
+
+    // The metadata selects the release series. Only published tags advance its patch number.
+    const [, series, minimum] = version;
+    const latest = git('tag', '--merged', 'HEAD', '--sort=-version:refname', '--list', `v${series}.*`)
+        .split('\n').find(tag => /^v\d+\.\d+\.\d+$/.test(tag));
+    if (!latest) return header;
+
+    const rebuild = git('tag', '--points-at', 'HEAD', '--list', latest) &&
+        !git('diff', '--name-only', 'HEAD', '--', 'userscript.meta', 'build.mjs', 'script.js', 'css');
+    const patch = Math.max(Number(minimum), Number(latest.split('.')[2]) + (rebuild ? 0 : 1));
+    return header.replace(version[0], `// @version      ${series}.${patch}`);
+}
 
 const filename = 'booru-layout-upgrade.user.js';
 const options = {
@@ -8,7 +31,7 @@ const options = {
     bundle: true,
     format: 'iife',
     loader: { '.css': 'text' },
-    banner: { js: readFileSync('userscript.meta', 'utf8').trimEnd() },
+    banner: { js: userscriptHeader() },
     logLevel: 'info',
 };
 
