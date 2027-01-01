@@ -50,7 +50,7 @@ body .blu-dock { --accent: #b6dca5; }
     height: var(--stage) !important;
     max-width: 100% !important;
 }
-[data-blu-focus] body { background: #1f1f1f; color: #f5f6f7; }
+[data-blu-focus] body { color: #f5f6f7; }
 [data-blu-focus] #content { margin: 0; padding: 0; width: 100%; }
 [data-blu-focus] #content :where(h1,h2,h3,h4,h5,h6,p,label,.tag-type-general a) {
     color: #f5f6f7;

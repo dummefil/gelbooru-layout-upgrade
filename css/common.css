@@ -1,3 +1,5 @@
+html[data-blu-site], html[data-blu-site] body { background-color: #1f1f1f !important; }
+
 [data-blu-site] :is(ins[data-zoneid], [data-cl-spot], iframe[src*="/aff_ad?"], a[rel~="sponsored"]) { display: none !important; }
 
 body .blu-dock {

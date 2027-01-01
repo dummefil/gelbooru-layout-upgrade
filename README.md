@@ -44,16 +44,21 @@ Install it once. Leave update checks enabled in Tampermonkey to get new releases
 </details>
 
 ### Visuals
-#### Minimal Styles
+
+These screenshots are from Gelbooru. The toolbar and Focus mode look the same on Rule34.
+
+#### Focus off
 ##### Gallery View
-![minimal_gallery](./images/minimal_gallery.png)
+![Gelbooru gallery with the site menus and slideshow toolbar](./images/gelbooru_gallery.png)
 
 ##### Image View
-![minimal_image](./images/minimal_image.png)
+![Gelbooru post with the site menus and related thumbnails](./images/gelbooru_post.png)
 
-#### Minimalistic Styles
+#### Focus on
 ##### Gallery View
-![minimalistic_gallery](./images/minimalistic_gallery.png)
+![Gelbooru gallery with the menus hidden and search at the top](./images/gelbooru_gallery_focus.png)
 
 ##### Image View
-![minimalistic_image](./images/minimalistic_image.png)
+![Gelbooru post fitted to the window with the tag list on the left](./images/gelbooru_post_focus.png)
+
+Artwork in the post: [bisbiswas on Gelbooru](https://gelbooru.com/index.php?page=post&s=view&id=15596989).

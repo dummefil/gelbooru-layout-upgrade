@@ -197,6 +197,23 @@ test('Rule34 follows a direct post link and keeps the search context', async t =
 
 const gelImage = gelPost(`<section class="image-container"><picture>${image}</picture></section>`);
 
+test('the page background matches the dock with Focus on or off without recoloring site controls', async t => {
+    for (const [url, html] of [[rule, rulePost], [gel, gelImage]]) {
+        const page = await open(t, url, html + '<button id="native">Site button</button>');
+        await page.addStyleTag({ content: 'html, body { background: white } #native { color: navy; background: ivory }' });
+        for (const focus of [true, false]) {
+            await page.locator('#blu-toolbar [name=focus]').setChecked(focus);
+            const colors = await page.evaluate(() => {
+                const style = selector => getComputedStyle(document.querySelector(selector));
+                return ['html', 'body', '.blu-dock', '#native'].map(s => style(s).backgroundColor)
+                    .concat(style('#native').color);
+            });
+            const dark = 'rgb(31, 31, 31)';
+            assert.deepEqual(colors, [dark, dark, dark, 'rgb(255, 255, 240)', 'rgb(0, 0, 128)']);
+        }
+    }
+});
+
 test('both arrows keep the pointer over the icon and the button padding', async t => {
     for (const [url, html] of [[rule, rulePost], [gel, gelImage]]) {
         const page = await open(t, url, html);
