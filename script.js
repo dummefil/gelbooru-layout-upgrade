@@ -1,315 +1,264 @@
-// ==UserScript==
-// @name         Gelbooru upgrade
-// @namespace    https://github.com/dummefil/gelbooru-layout-upgrade
-// @version      1.0.0
-// @description  Set of QOL features to make gelbooru more user-friendly
-// @author       https://github.com/dummefil
-// @match        https://gelbooru.com/*
-// @grant        none
-// ==/UserScript==
+import commonCss from './css/common.css';
+import gelbooruCss from './css/gelbooru.css';
+import rule34Css from './css/rule34.css';
 
-"use strict";
+function main() {
+    const params = new URLSearchParams(location.search);
+    const isPost = params.get('s') === 'view';
+    const isGel = location.hostname.replace(/^www\./, '') === 'gelbooru.com';
+    if (params.get('page') !== 'post' || (!isPost && params.get('s') !== 'list')) return;
+    if (document.querySelector('#blu-toolbar, .captcha-box')) return;
 
-const storage = localStorage;
+    const video = document.querySelector('video#gelcomVideoPlayer, #gelcomVideoContainer video, #fit-to-screen video:not([data-nosnippet] video), .image-container video');
+    const image = document.querySelector('img#image, .image-container picture img');
+    const gallery = document.querySelector(isGel ? '.thumbnail-container' : '.image-list, #post-list');
+    if (isPost ? !video && !image : !gallery) return;
 
-const stringToBoolean = (string) => {
-    return string === 'true';
-}
+    const storageKey = 'booru-layout-upgrade.settings';
+    const defaults = { focus: true, sliderEnabled: false, sliderTime: 2000, skipImage: false, skipVideo: false };
 
-const config = {
-    sliderEnabled: stringToBoolean(storage.getItem('sliderEnabled')) || false,
-    sliderTime: parseInt(storage.getItem('sliderTime')) || 2000,
-    skipImage: stringToBoolean(storage.getItem('skipImage')) || false,
-    skipVideo: stringToBoolean(storage.getItem('skipVideo')) || false,
-}
+    function readSettings() {
+        const settings = { ...defaults };
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            for (const key of Object.keys(defaults)) {
+                // Older Gelbooru installs stored each setting as a separate string.
+                const value = saved ? saved[key] : isGel && key !== 'focus' ? localStorage.getItem(key) : null;
+                if (value == null) continue;
+                if (key === 'sliderTime') {
+                    const ms = Number(value);
+                    if (Number.isInteger(ms) && ms >= 100 && ms <= 3600000) settings[key] = ms;
+                } else {
+                    settings[key] = value === true || value === 'true';
+                }
+            }
+        } catch { /* Storage may be disabled; controls still work on this page. */ }
+        if (settings.skipImage && settings.skipVideo) settings.skipVideo = false;
+        return settings;
+    }
 
-const configHandler = {
-    set(target, propertyName, propertyValue) {
-        storage.setItem(propertyName, propertyValue);
-        target[propertyName] = propertyValue
+    let settings;
+    function save() {
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(settings));
+        } catch { /* Keep this tab usable without storage. */ }
+    }
+
+    const root = document.documentElement;
+    root.dataset.bluSite = isGel ? 'gel' : 'rule';
+    root.dataset.bluPage = isPost ? 'post' : 'list';
+    const style = document.createElement('style');
+    style.id = 'blu-styles';
+    style.textContent = commonCss + '\n' + (isGel ? gelbooruCss : rule34Css);
+    if (isPost) (video || image).setAttribute('data-blu-media', '');
+    document.querySelector(isGel ? '#container > .aside' : '#post-view > .sidebar')?.classList.add('blu-sidebar');
+    document.head.append(style);
+
+    const dock = (isGel && document.querySelector('div.searchArea')) || document.createElement('div');
+    dock.classList.add('blu-dock');
+    if (!dock.isConnected) document.body.prepend(dock);
+    const toolbar = document.createElement('nav');
+    toolbar.id = 'blu-toolbar';
+    toolbar.setAttribute('aria-label', 'Post slideshow');
+    toolbar.innerHTML = `
+        <div class="blu-transport">
+            <button type="button" data-action="prev" title="Previous post" aria-label="Previous post">
+                <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M9 2 3 8l6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+            <button type="button" data-action="play" aria-pressed="false"></button>
+            <button type="button" data-action="next" title="Next post" aria-label="Next post">
+                <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="m3 2 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+        </div>
+        <label title="Time per image"><input type="number" name="sliderTime" min="100" max="3600000" step="100" aria-label="Time per image in milliseconds"> ms</label>
+        <div class="blu-skip">
+            <label><input type="checkbox" name="skipImage">Skip images</label>
+            <label><input type="checkbox" name="skipVideo">Skip videos</label>
+        </div>
+        <label title="Hide site menus and fit media to the window"><input type="checkbox" name="focus">Focus</label>
+        <output role="status"></output>`;
+    dock.append(toolbar);
+    const play = toolbar.querySelector('[data-action="play"]');
+    const status = toolbar.querySelector('output');
+    const delay = toolbar.querySelector('[name="sliderTime"]');
+    const checks = toolbar.querySelectorAll('input[type="checkbox"]');
+
+    function measureDock() {
+        root.style.setProperty('--blu-height', dock.offsetHeight + 'px');
+    }
+    new ResizeObserver(measureDock).observe(dock);
+
+    function render() {
+        root.toggleAttribute('data-blu-focus', settings.focus);
+        for (const input of checks) input.checked = settings[input.name];
+        delay.value = settings.sliderTime;
+        play.setAttribute('aria-pressed', settings.sliderEnabled);
+        play.textContent = settings.sliderEnabled ? 'Ⅱ  Pause' : '▶  Slideshow';
+        play.title = isPost ? 'Toggle automatic advance' : 'Start automatically when opening a post';
+        measureDock();
+    }
+
+    function searchLink(direction) {
+        const selector = isGel
+            ? `a[onclick*="navigate${direction === 'next' ? 'Next' : 'Prev'}"]`
+            : `#${direction}_search_link`;
+        const link = document.querySelector(selector);
+        return link && !link.hidden && link.style.display !== 'none' && link.getAttribute('aria-disabled') !== 'true'
+            ? link : null;
+    }
+
+    function canMove(direction) {
+        return (isGel && params.has('tags')) || !!searchLink(direction);
+    }
+
+    function updateNavigation() {
+        if (!isPost) return;
+        for (const direction of ['prev', 'next']) {
+            toolbar.querySelector(`[data-action="${direction}"]`).disabled = !canMove(direction);
+        }
+        // Keep Pause available while the site's asynchronous search cache is being populated.
+        play.disabled = !settings.sliderEnabled && !canMove('next');
+        play.title = play.disabled ? 'Open a post from search results to start a slideshow' : 'Toggle automatic advance';
+    }
+
+    // Only accept another post from this site. Never guess a neighbour from its numeric id.
+    function followPost(href) {
+        if (!href) return false;
+        const target = new URL(href, location.href);
+        const query = target.searchParams;
+        if (target.origin !== location.origin || target.pathname !== '/index.php' ||
+            query.get('page') !== 'post' || query.get('s') !== 'view' ||
+            !/^\d+$/.test(query.get('id')) || query.get('id') === params.get('id')) return false;
+        if (!query.has('tags') && params.has('tags')) query.set('tags', params.get('tags'));
+        location.assign(target);
         return true;
     }
-}
 
-const configProxy = new Proxy(config, configHandler);
-
-const logger = (() => {
-    const prefix = '[GELBOORU_UPGRADE]:';
-    const keys = [
-        'info',
-        'warn',
-        'error',
-        'debug',
-    ]
-    const obj = {};
-    keys.forEach((key) => obj[key] = (msg) => console[key](prefix, msg))
-    return obj;
-})()
-
-const next = () => {
-    logger.debug('Next image/video triggered');
-    navigateNext();
-}
-
-const prev = () => {
-    logger.debug('Prev image/video triggered');
-    navigatePrev();
-}
-
-const handleImage = (image) => {
-    image.ready(() => {
-        timeout(next)
-    })
-}
-
-const timeout = (cb) => {
-    return setTimeout(() => {
-        cb()
-    }, configProxy.sliderTime);
-}
-
-const handleVideo = (video) => {
-    video.loop = false;
-    video.onended = () => {
-        next();
-    }
-    video.oncanplay = function () {
-        video.play();
-        logger.debug(`Video duration: ${this.duration * 1000}`);
-    };
-}
-
-function startSlider() {
-    const image = $("picture img");
-    const video = $("#gelcomVideoPlayer");
-
-    logger.debug(`image: ${image}`);
-    logger.debug(`video: ${video}`);
-
-    const isImage = image.length === 1;
-    const isVideo = video.length === 1;
-    const isGallery = $('.thumbnail-preview').length > 1;
-
-    if (isGallery) {
-        return;
+    // Gelbooru expects the original, still-encoded tags value and reverses the direction names.
+    async function move(direction, signal) {
+        const link = searchLink(direction);
+        const href = link?.getAttribute('href');
+        if (href && !href.startsWith('#') && !/^javascript:/i.test(href)) return followPost(href);
+        if (isGel && params.has('tags')) {
+            const query = new URLSearchParams({
+                id: params.get('id'),
+                tags: location.search.match(/[?&]tags=([^&]*)/)?.[1] ?? '',
+                nextPrev: direction === 'next' ? 'prev' : 'next',
+            });
+            const response = await fetch('/apiTest.php?' + query, { signal });
+            if (!response.ok) throw new Error('Search failed');
+            const url = (await response.text()).trim();
+            return !signal.aborted && followPost(url);
+        }
+        // Rule34 creates href="#" links first and resolves them in the site's own click handler.
+        if (!link) return false;
+        link.click();
+        return true;
     }
 
-    logger.debug(`isImage ${isImage}, isVideo ${isVideo}`);
+    let current;
+    function cancel() {
+        current?.abort();
+        current = null;
+    }
 
-    if (isImage) {
-        if (configProxy.skipImage) {
-            logger.debug('Skipping image');
-            next();
+    function stop(message) {
+        cancel();
+        settings.sliderEnabled = false;
+        save();
+        render();
+        updateNavigation();
+        status.textContent = message;
+    }
+
+    async function navigate(direction) {
+        cancel();
+        current = new AbortController();
+        const { signal } = current;
+        status.textContent = '';
+        try {
+            const moved = await move(direction, signal);
+            if (!signal.aborted && !moved) stop('No more posts in this direction.');
+        } catch {
+            if (!signal.aborted) stop('Could not load the post. Try again.');
+        }
+    }
+
+    function startSlider() {
+        cancel();
+        status.textContent = '';
+        if (!isPost || !settings.sliderEnabled || !canMove('next')) return;
+
+        current = new AbortController();
+        const { signal } = current;
+        const next = () => navigate('next');
+        function after(ms) {
+            const timer = setTimeout(next, ms);
+            signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+        }
+        if (video ? settings.skipVideo : settings.skipImage) {
+            // A short pause leaves time to stop even during a long run of skipped posts.
+            after(500);
+        } else if (video) {
+            const previousLoop = video.loop;
+            video.loop = false;
+            signal.addEventListener('abort', () => { video.loop = previousLoop; }, { once: true });
+            video.addEventListener('ended', next, { signal, once: true });
+            video.addEventListener('error', () => after(settings.sliderTime), { signal, once: true });
+            if (video.error) return after(settings.sliderTime);
+            video.play()?.catch(() => {
+                if (!signal.aborted && video.paused) status.textContent = 'Press play on the video to continue.';
+            });
+            video.addEventListener('playing', () => { status.textContent = ''; }, { signal });
+        } else if (image.complete) {
+            after(settings.sliderTime);
         } else {
-            logger.debug('Using image handler')
-            handleImage(image);
+            const ready = () => after(settings.sliderTime);
+            image.addEventListener('load', ready, { signal, once: true });
+            image.addEventListener('error', ready, { signal, once: true });
         }
     }
 
-    //todo play video on ready;
-    if (isVideo) {
-        if (configProxy.skipVideo) {
-            logger.debug('Skipping video');
-            next();
+    toolbar.addEventListener('click', event => {
+        const action = event.target.closest('button')?.dataset.action;
+        if (!action) return;
+        if (action !== 'play') return navigate(action);
+        settings.sliderEnabled = !settings.sliderEnabled;
+        save();
+        render();
+        startSlider();
+    });
+    toolbar.addEventListener('change', ({ target }) => {
+        if (target === delay) {
+            if (delay.value && delay.validity.valid) settings.sliderTime = delay.valueAsNumber;
         } else {
-            logger.debug('Using video handler')
-            handleVideo(video[0])
+            settings[target.name] = target.checked;
+            if (target.checked && target.name === 'skipImage') settings.skipVideo = false;
+            if (target.checked && target.name === 'skipVideo') settings.skipImage = false;
         }
-    }
+        save();
+        render();
+        if (target.name !== 'focus') startSlider();
+    });
 
-    if (!isImage && !isVideo) {
-        logger.debug('Using fallback handler')
-        timeout(next);
-    }
-}
-
-const createHTMLElement = (tag, props = {}) => {
-    const element = document.createElement(tag);
-    Object.entries(props).forEach(([propName, propValue]) => {
-        if (propName !== 'content') {
-            element.setAttribute(propName, propValue);
-        }
-    })
-    if (props.content) {
-        element.textContent = props.content;
-    }
-
-    return element;
-}
-
-const objectNotEmpty = (obj) => {
-    return Object.values(obj).length !== 0;
-}
-
-const createInputWithLabel = ({label, ...props}) => {
-    const inputElement = createInput(props);
-    const labelElement = createHTMLElement('label', { content: label });
-    const containerElement = createHTMLElement('div', { class: 'checkbox-wrapper' });
-    attachElementsToContainer(containerElement, [labelElement, inputElement])
-    return containerElement;
-}
-
-const createInput = ({ checked, type, value, listeners = {}, content }) => {
-    const props = { type };
-    if (checked) {
-        props.checked = '';
-    }
-    if (value) {
-        props.value = value;
-    }
-
-    const element = createHTMLElement('input', props);
-    if (objectNotEmpty(listeners)) {
-        Object.entries(listeners).forEach(([listenerName, listenerHandler]) => {
-            element.addEventListener(listenerName, listenerHandler);
-        })
-    }
-    return element;
-}
-
-const attachElementsToContainer = (container, elements) => {
-    if (Array.isArray(elements)) {
-        elements.forEach((element) => {
-            container.appendChild(element)
-        })
-    }
-}
-
-const createNextButton = () => {
-    const buttonProps = {
-        type: 'button',
-        class: 'searchList',
-        value: 'Next',
-        listeners: {
-            click: next,
-        },
-    }
-    return createInput(buttonProps);
-}
-
-const createPrevButton = () => {
-    const buttonProps = {
-        type: 'button',
-        class: 'searchList',
-        value: 'Prev',
-        listeners: {
-            click: prev,
-        },
-    }
-    return createInput(buttonProps);
-}
-
-
-
-const createSliderTimeInput = () => {
-    const inputProps = {
-        label: 'Slider time',
-        type: 'number',
-        value: configProxy.sliderTime,
-        listeners: {
-            change(event) {
-                event.stopPropagation();
-                configProxy.sliderTime = event.target.value;
-                location.reload();
-            }
-        }
-    }
-
-    return createInputWithLabel(inputProps)
-}
-
-const checkboxChangeEvent = (event, configProp, loggerPrefix) => {
-    event.stopPropagation();
-    logger.debug(`${loggerPrefix} ${event.target.checked ? 'enabled' : 'disabled'}`);
-    configProxy[configProp] = event.target.checked;
-    location.reload();
-}
-
-const createEnableSliderCheckbox = () => {
-    const inputProps = {
-        label: 'Enable slider',
-        type: 'checkbox',
-        checked: configProxy.sliderEnabled,
-        listeners: {
-            change(event) {
-                checkboxChangeEvent(event, 'sliderEnabled', 'Slider')
-            }
-        },
-    }
-    return createInputWithLabel(inputProps);
-}
-
-const createSkipImageCheckbox = () => {
-    const inputProps = {
-        label: 'Skip images',
-        type: 'checkbox',
-        checked: configProxy.skipImage,
-        listeners: {
-            change(event) {
-                checkboxChangeEvent(event, 'skipImage', 'Skip images')
-            }
-        },
-    }
-    return createInputWithLabel(inputProps);
-}
-
-const createSkipVideoCheckbox = () => {
-    const inputProps = {
-        label: 'Skip video',
-        type: 'checkbox',
-        checked: configProxy.skipVideo,
-        listeners: {
-            change(event)  {
-                checkboxChangeEvent(event, 'skipVideo', 'Skip video')
-            }
-        },
-    }
-    return createInputWithLabel(inputProps);
-}
-
-function createHTML() {
-    const enableSliderCheckbox = createEnableSliderCheckbox();
-    const skipImageCheckbox = createSkipImageCheckbox();
-    const skipVideoCheckbox = createSkipVideoCheckbox();
-    const prevButton = createPrevButton();
-    const nextButton = createNextButton();
-    const sliderTimeInput = createSliderTimeInput();
-
-    const checkboxesElement = createHTMLElement('div', { class: 'checkboxes' });
-    attachElementsToContainer(checkboxesElement, [
-        skipImageCheckbox,
-        skipVideoCheckbox,
-    ])
-
-    const searchFormElement = document.querySelector('[action="index.php?page=search"]');
-    attachElementsToContainer(searchFormElement, [
-        enableSliderCheckbox,
-        checkboxesElement,
-        prevButton,
-        nextButton,
-        sliderTimeInput
-    ])
-}
-
-const showAsGallery = () => {
-    const $container = $('#container');
-    const $modifyContainer = $container.find('.thumbnail-container')
-    if ($modifyContainer.length) {
-        $container.addClass('gallery');
-    }
-}
-
-const runtime = () => {
-    if (location.href === 'https://gelbooru.com/') {
-        return;
-    }
-    logger.debug(`Initialized with config ${JSON.stringify(configProxy)}`);
-    createHTML();
-    showAsGallery()
-
-    if (configProxy.sliderEnabled) {
+    function init() {
+        settings = readSettings();
+        render();
+        updateNavigation();
         startSlider();
     }
+    init();
+    const links = isPost && document.getElementById('navlinksContainer');
+    if (links) {
+        const observer = new MutationObserver(() => {
+            updateNavigation();
+            if (settings.sliderEnabled && !canMove('next')) stop('End of search results.');
+            else if (!current) startSlider();
+        });
+        observer.observe(links, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'hidden', 'aria-disabled'] });
+    }
+    window.addEventListener('pagehide', cancel);
+    window.addEventListener('pageshow', event => { if (event.persisted) init(); });
 }
 
-(() => runtime())();
+main();

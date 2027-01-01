@@ -1,42 +1,34 @@
-# [Gelbooru](https://gelbooru.com) Layout Upgrade
-### Introduction
-I was dissatisfied with Gelbooru lacking a slider option, so I created one. Additionally, I added some styles to achieve a minimalistic look.
+# Booru Layout Upgrade
 
-### Two Sets of Styles
-This repository contains two sets of styles: 'Minimal' and 'Minimalistic,' along with a script to enable them.
+One Tampermonkey userscript for **Gelbooru** and **Rule34.xxx**. It includes the CSS; no Stylus, jQuery dependency or local server is needed to run it.
 
-### Pros
-1. Ability to skip video content.
-2. Ability to skip image content.
-3. Configurable slider delay.
-4. 'Minimalistic' style hides ads.
+## Install
 
-### Cons
-1. Heavy dependency on Gelbooru's exposed methods.
-2. May occasionally break. 🫣
-3. Mix of jQuery and plain JavaScript methods.
-4. Works only after a search is performed.
-5. Requires user permission for autoplay for the slider to function.
+1. Install [Tampermonkey](https://www.tampermonkey.net/). Disable the previous Gelbooru script and its Stylus styles to avoid duplicate controls and conflicting rules.
+2. Open [the built userscript](./dist/booru-layout-upgrade.user.js), copy the whole file into **Tampermonkey → Create a new script**, replacing the template, and save.
+3. Refresh a post or search results page. For previous/next navigation, open a post **from a search**.
 
-### Prerequisites
-* Tampermonkey to run the script:
-  - [Chrome](https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo)
-  - [Mozilla](https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/)
-* Stylus to apply additional styles:
-  - [Chrome](https://chromewebstore.google.com/detail/stylus/clngdbkpkpeebahjckkjfobafhncgmne)
-  - [Mozilla](https://addons.mozilla.org/en-US/firefox/addon/styl-us/)
+## Controls
 
-### Visuals
-#### Minimal Styles
-##### Gallery View
-![minimal_gallery](./images/minimal_gallery.png)
+- **Focus** hides the site menus, fits the post to the viewport and gives the tags a separate scroll area on desktop. Turn it off to access the original layout. Ad slots stay hidden in either mode. This is cosmetic filtering, not network blocking.
+- **‹ / ›** navigate the current search. A post without search context may have no neighbours.
+- **Slideshow** advances after the selected delay in milliseconds (default: 2000) for images, or at the end of a video. If autoplay is blocked, start the video manually. On a gallery this button only sets the preference for posts.
+- **Skip images / Skip videos** are mutually exclusive. Settings are saved separately on each site.
 
-##### Image View
-![minimal_image](./images/minimal_image.png)
+## GitHub Actions
 
-#### Minimalistic Styles
-##### Gallery View
-![minimalistic_gallery](./images/minimalistic_gallery.png)
+[Build userscript](https://github.com/dummefil/gelbooru-layout-upgrade/actions/workflows/build.yml) runs on pushes, pull requests and manual dispatch. Open a successful run and download **booru-layout-upgrade.user.js** under **Artifacts**. The file is stored without a ZIP wrapper for 90 days. GitHub requires sign-in to download workflow artifacts.
 
-##### Image View
-![minimalistic_image](./images/minimalistic_image.png)
+## Development
+
+Edit [script.js](./script.js) for the shared behaviour and [userscript.meta](./userscript.meta) for the Tampermonkey header. The [builder](./build.mjs) embeds [common.css](./css/common.css), [gelbooru.css](./css/gelbooru.css) and [rule34.css](./css/rule34.css) as text. Only the common CSS and the matching site's CSS are injected.
+
+```sh
+npm ci
+npm run build
+```
+
+The only installable output is [dist/booru-layout-upgrade.user.js](./dist/booru-layout-upgrade.user.js). Rebuild it after source changes; do not edit the bundle by hand.
+
+- `npm run dev` serves the userscript on [localhost:6868](http://127.0.0.1:6868/booru-layout-upgrade.user.js) and rebuilds on request.
+- `npx playwright install chromium` once, then `npm test` rebuilds and runs the [offline browser tests](./test/userscript.test.js) against mocked pages.

@@ -1,0 +1,181 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { join } = require('node:path');
+const { chromium } = require('playwright');
+
+const script = join(__dirname, '..', 'dist', 'booru-layout-upgrade.user.js');
+const rule = 'https://rule34.xxx/index.php?page=post&s=view&id=11&tags=blue_sky+';
+const gel = 'https://gelbooru.com/index.php?page=post&s=view&id=42&tags=blue+sky';
+const image = `<img id="image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/%3E">`;
+const links = `<div id="navlinksContainer">
+    <a id="prev_search_link" href="#" onclick="document.title += 'P'; return false">Previous</a>
+    <a id="next_search_link" href="#" onclick="document.title += 'N'; return false">Next</a>
+</div>`;
+const rulePost = `<div id="content"><div id="post-view">
+    <div class="sidebar">Tags</div>
+    <div id="right-col" class="content"><div id="fit-to-screen"><div class="flexi"><div>
+        <div id="pv_leaderboard" data-nosnippet>Ad</div>${links}${image}
+    </div></div></div></div>
+    <div class="postViewSidebarRight" data-nosnippet>Ad</div>
+</div></div>`;
+const gelPost = media => `<div id="container">
+    <header>Menu</header><div class="searchArea"><div>
+        <form action="index.php?page=search"><input id="tags-search" name="tags"></form>
+    </div></div>
+    <main><div class="mainBodyPadding">
+        <div style="max-width: 350px; overflow: hidden;">Banner</div>
+        <div style="padding: 20px;"><a rel="nofollow" target="_blank" href="https://v6.realxxx.com/">Ad</a></div>
+        ${media}
+        <div class="alert alert-info"><a onclick="navigateNext();">Next</a></div>
+    </div></main>
+</div>`;
+
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser?.close(); });
+
+async function open(t, url, html, api) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    t.after(async () => {
+        await page.close();
+        assert.deepEqual(errors, []);
+    });
+    page.setDefaultTimeout(3000);
+    const time = Date.UTC(2026, 0, 1);
+    await page.clock.install({ time });
+    await page.clock.pauseAt(time + 1000);
+    await page.route('**/*', route => {
+        const request = route.request();
+        if (api && new URL(request.url()).pathname === '/apiTest.php') return api(route);
+        if (request.resourceType() !== 'document') return route.abort();
+        const body = typeof html === 'function' ? html(request.url()) : html;
+        return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' + body });
+    });
+    await page.goto(url);
+    await page.addScriptTag({ path: script });
+    return page;
+}
+
+test('Rule34 uses native search links even in focus mode; pausing cancels the image timer', async t => {
+    const page = await open(t, rule, rulePost);
+    const bar = page.locator('#blu-toolbar');
+    const play = bar.locator('[data-action=play]');
+    assert.equal(await bar.locator('[name=focus]').isChecked(), true);
+    assert.equal(await page.locator('.postViewSidebarRight').isVisible(), false);
+    assert.equal(await page.locator('#pv_leaderboard').isVisible(), false);
+    assert.equal(await page.locator('#image').isVisible(), true);
+    assert.doesNotMatch((await page.locator('style').allTextContents()).join(''), /\.mainBodyPadding/);
+    await play.click();
+    assert.equal(await play.getAttribute('aria-pressed'), 'true');
+    await play.click();
+    await page.clock.runFor(5000);
+    assert.equal(await page.title(), '');
+    await bar.locator('[data-action=prev]').click();
+    assert.equal(await page.title(), 'P');
+});
+
+test('Rule34 skips images without waiting for the configured interval', async t => {
+    const page = await open(t, rule, rulePost);
+    const bar = page.locator('#blu-toolbar');
+    await bar.locator('[name=sliderTime]').fill('10000');
+    const images = bar.locator('[name=skipImage]');
+    const videos = bar.locator('[name=skipVideo]');
+    await images.check();
+    await videos.check();
+    assert.equal(await images.isChecked(), false);
+    await images.check();
+    assert.equal(await videos.isChecked(), false);
+    await bar.locator('[data-action=play]').click();
+    await page.clock.runFor(1500);
+    assert.equal(await page.title(), 'N');
+});
+
+test('Rule34 follows a direct post link and keeps the search context', async t => {
+    const target = 'index.php?page=post&s=view&id=12';
+    const page = await open(t, rule, rulePost.replace(/href="#" onclick="[^"]+"/g, `href="${target}"`));
+    await page.locator('#blu-toolbar [data-action=next]').click();
+    await page.waitForURL(url => url.searchParams.get('id') === '12');
+    assert.equal(new URL(page.url()).searchParams.get('tags'), 'blue_sky ');
+});
+
+const gelImage = gelPost(`<section class="image-container"><picture>${image}</picture></section>`);
+
+test('Gelbooru hides both ads, keeps the image and search, and restores the header outside focus mode', async t => {
+    const page = await open(t, gel, gelImage);
+    assert.doesNotMatch((await page.locator('style').allTextContents()).join(''), /\.postViewSidebarRight/);
+    for (const selector of ['header', '.mainBodyPadding > div:first-child', '.mainBodyPadding > div:nth-child(2)']) {
+        assert.equal(await page.locator(selector).isVisible(), false, selector);
+    }
+    assert.equal(await page.locator('#image').isVisible(), true);
+    assert.equal(await page.locator('#tags-search').isVisible(), true);
+    await page.locator('#blu-toolbar [name=focus]').uncheck();
+    assert.equal(await page.locator('header').isVisible(), true);
+});
+
+test('Gelbooru mobile search and toolbar do not overlap the image', async t => {
+    const native = '<style>@media(max-width:850px){.searchArea{position:relative;top:60px}}</style>';
+    const page = await open(t, gel, native + gelImage);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const dock = await page.locator('.searchArea').boundingBox();
+    const media = await page.locator('#image').boundingBox();
+    assert.ok(dock.y + dock.height <= media.y + 1);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+test('Gelbooru sends the original encoded tags and stops on an empty result', async t => {
+    const url = gel + '+rating%3Ageneral';
+    const page = await open(t, url, gelImage, route => route.fulfill({ body: '' }));
+    const play = page.locator('#blu-toolbar [data-action=play]');
+    const request = page.waitForRequest('**/apiTest.php?*');
+    await play.click();
+    await page.clock.runFor(3000);
+    assert.equal(new URL((await request).url()).searchParams.get('tags'), 'blue+sky+rating%3Ageneral');
+    await page.locator('#blu-toolbar [data-action=play][aria-pressed=false]').waitFor();
+    assert.equal(page.url(), url);
+});
+
+test('Gelbooru temporarily disables looping and advances exactly once on video end', async t => {
+    const post = gelPost(`<video id="gelcomVideoPlayer" loop controls></video>
+        <script>document.querySelector('video').play = async () => {};</script>`);
+    const calls = [];
+    const page = await open(t, gel, post, route => {
+        calls.push(new URL(route.request().url()).searchParams.get('nextPrev'));
+        return route.fulfill({ body: 'index.php?page=post&s=view&id=36&tags=blue+sky' });
+    });
+    const play = page.locator('#blu-toolbar [data-action=play]');
+    const video = page.locator('video');
+    await play.click();
+    assert.equal(await video.evaluate(v => v.loop), false);
+    await play.click();
+    assert.equal(await video.evaluate(v => v.loop), true);
+    await play.click();
+    await page.clock.runFor(5000);
+    assert.deepEqual(calls, []);
+    await video.dispatchEvent('ended');
+    await page.waitForURL(url => url.searchParams.get('id') === '36');
+    assert.deepEqual(calls, ['prev']);
+});
+
+test('the image timer advances once, but never on a subsequent gallery page', async t => {
+    const gallery = 'https://rule34.xxx/index.php?page=post&s=list&tags=blue';
+    const list = `<div id="content"><div class="image-list"><span class="thumb">Result</span></div>${links}</div>`;
+    const page = await open(t, rule, url => url === gallery ? list : rulePost);
+    await page.locator('#blu-toolbar [name=sliderTime]').fill('3000');
+    await page.locator('#blu-toolbar [data-action=play]').click();
+    await page.clock.runFor(2500);
+    assert.equal(await page.title(), '');
+    await page.clock.runFor(1000);
+    assert.equal(await page.title(), 'N');
+    await page.goto(gallery);
+    await page.addScriptTag({ path: script });
+    await page.clock.runFor(5000);
+    assert.equal(await page.title(), '');
+});
+
+test('no toolbar on a CAPTCHA or an unrelated route', async t => {
+    const captcha = await open(t, rule, '<div class="captcha-box">CAPTCHA</div>');
+    const other = await open(t, 'https://gelbooru.com/index.php?page=account', gelPost(image));
+    for (const page of [captcha, other]) assert.equal(await page.locator('#blu-toolbar').count(), 0);
+});

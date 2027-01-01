@@ -1,0 +1,49 @@
+/* The first two anonymous slots above the media are ads, not the player or its children. */
+:is(.headerAd, .footerAd, .footerAd2),
+main > div[style*="padding: 20px"]:has(> a[rel~="nofollow"][target="_blank"]),
+.mainBodyPadding > :is(iframe:first-child, center:last-child, a:first-child),
+.mainBodyPadding > div:is(:first-child, :nth-child(2)):not([id], [class]):not(:has(img#image, video, picture, form, .image-container)) {
+    display: none !important;
+}
+
+body .blu-dock > div { min-width: 0; }
+body .blu-dock form {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+body .blu-dock #tags-search {
+    width: min(400px, 35vw) !important;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 32px;
+}
+[data-blu-focus] :is(#long-notice, .navSubmenu, .topnav, #resize-link, #scrollebox),
+[data-blu-focus] #container > header,
+[data-blu-focus] div.searchArea a,
+[data-blu-focus] .mainBodyPadding > br {
+    display: none !important;
+}
+[data-blu-focus] #container > main { min-width: 0; margin: 0; }
+[data-blu-focus] .mainBodyPadding {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+[data-blu-focus] .image-container,
+[data-blu-focus] .image-container picture { display: flex; width: 100%; }
+[data-blu-focus] #container > .aside {
+    border: none;
+    padding-right: 20px;
+}
+@media (min-width: 851px) {
+    [data-blu-focus] #container {
+        grid-template-columns: 240px minmax(0, 1fr);
+        min-height: var(--stage);
+    }
+}
+@media (max-width: 850px) {
+    body .blu-dock #tags-search { width: 100% !important; }
+    body .blu-dock > div { width: 100%; }
+}

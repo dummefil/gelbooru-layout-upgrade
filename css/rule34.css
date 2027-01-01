@@ -1,0 +1,36 @@
+:is(.sidebarRight, .postViewSidebarRight, .postListSidebarRight, #pv_leaderboard,
+    .nutaku-mobile, [class^="exo-native-"], a[href^="https://track.afcpatrk.com/"]),
+:is(#content, #post-view, #post-list) [data-nosnippet]:not(:has(#image, video, #navlinksContainer, form)) {
+    display: none !important;
+}
+
+body .blu-dock { --accent: #b6dca5; }
+[data-blu-focus] :is(#header, #long-notice, #navlinksContainer, #resized_notice) {
+    display: none !important;
+}
+[data-blu-focus] #right-col,
+[data-blu-focus] #fit-to-screen .flexi > div:first-child {
+    min-width: 0;
+    margin: 0;
+}
+[data-blu-focus] :is(#gelcomVideoContainer, #fluid_video_wrapper_gelcomVideoPlayer):not(:fullscreen) {
+    width: 100% !important;
+    height: var(--stage) !important;
+    max-width: 100% !important;
+}
+[data-blu-focus] body { background: #1f1f1f; color: #f5f6f7; }
+[data-blu-focus] #content { margin: 0; padding: 0; width: 100%; }
+[data-blu-focus] #content :where(h1,h2,h3,h4,h5,h6,p,label,.tag-type-general a) {
+    color: #f5f6f7;
+}
+[data-blu-focus] #content .tag-count { color: #aaa; }
+[data-blu-focus] #content a:not([class], .tag a) { color: #b6dca5; }
+[data-blu-focus] #post-view .sidebar { box-sizing: border-box; padding: 8px; }
+[data-blu-focus] #tag-sidebar { display: flex; flex-direction: column; gap: 4px; }
+[data-blu-focus] :is(#right-col, #fit-to-screen, .fit-to-screen, #fit-to-screen > .flexi > div:first-child) {
+    width: 100%;
+}
+@media (max-width: 850px) {
+    [data-blu-focus] #post-view { display: flex; flex-direction: column; }
+    [data-blu-focus] #post-view .sidebar { order: 1; max-width: 100%; width: 100%; }
+}
