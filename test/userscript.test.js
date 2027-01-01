@@ -153,6 +153,24 @@ test('Rule34 reuses the native search form with its autocomplete and submit hand
     assert.equal(await page.title(), 'new_tag');
 });
 
+test('Rule34 hides the pool banner and its spacer but keeps other notices and navigation', async t => {
+    const notices = `<div id="status-notices">
+        <div class="status-notice" id="pools"><a>This post belongs to one or more pools</a></div><br>
+        <div class="status-notice" id="parent">This post has a parent</div>
+    </div>`;
+    const page = await open(t, rule, rulePost.replace(links, notices + links));
+    assert.equal(await page.locator('#pools').isVisible(), false);
+    assert.equal(await page.locator('#status-notices br').isVisible(), false);
+    assert.equal(await page.locator('#parent').isVisible(), true);
+    await page.locator('#blu-toolbar [name=focus]').uncheck();
+    assert.equal(await page.locator('#pools').isVisible(), false);
+    await page.locator('#pools').evaluate(el => { el.textContent = 'This post has children'; });
+    assert.equal(await page.locator('#pools').isVisible(), true);
+    await page.locator('#pools').evaluate(el => { el.textContent = 'This post belongs to one or more pools'; });
+    assert.equal(await page.locator('#pools').isVisible(), false);
+    assert.equal(await page.locator('#next_search_link').isVisible(), true);
+});
+
 test('Rule34 uses native search links even in focus mode; pausing cancels the image timer', async t => {
     const page = await open(t, rule, rulePost);
     const bar = page.locator('#blu-toolbar');

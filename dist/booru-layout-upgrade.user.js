@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Booru Layout Upgrade — Gelbooru & Rule34
 // @namespace    https://github.com/dummefil/gelbooru-layout-upgrade
-// @version      2.0.7
+// @version      2.0.8
 // @updateURL    https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @downloadURL  https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @description  Focus view, cosmetic ad filtering and a slideshow for Gelbooru and Rule34 search results.
@@ -22,7 +22,7 @@
   var gelbooru_default = '/* The first two anonymous slots above the media are ads, not the player or its children. */\n:is(.headerAd, .footerAd, .footerAd2),\nmain > div[style*="padding: 20px"]:has(> a[rel~="nofollow"][target="_blank"]),\n.mainBodyPadding > :is(iframe:first-child, center:last-child, a:first-child),\n.mainBodyPadding > div:is(:first-child, :nth-child(2)):not([id], [class]):not(:has(img#image, video, picture, form, .image-container)) {\n    display: none !important;\n}\n\nbody .blu-dock > div { min-width: 0; }\n.searchArea #blu-toolbar { order: 1; }\nbody .blu-dock form {\n    margin: 0;\n    display: flex;\n    align-items: center;\n    gap: 8px;\n}\nbody .blu-dock #tags-search {\n    width: min(400px, 35vw) !important;\n    min-width: 0;\n    box-sizing: border-box;\n    height: 32px;\n}\n[data-blu-focus] :is(#long-notice, .navSubmenu, .topnav, #resize-link, #scrollebox),\n[data-blu-focus] #container > header,\n[data-blu-focus] div.searchArea a,\n[data-blu-focus] .mainBodyPadding > br {\n    display: none !important;\n}\n[data-blu-focus] #container > main { min-width: 0; margin: 0; }\n[data-blu-focus] .mainBodyPadding {\n    padding: 0;\n    display: flex;\n    flex-direction: column;\n}\n[data-blu-focus] .image-container,\n[data-blu-focus] .image-container picture { display: flex; width: 100%; }\n[data-blu-focus] #container > .aside {\n    border: none;\n    padding-right: 20px;\n}\n@media (min-width: 851px) {\n    [data-blu-focus] #container {\n        grid-template-columns: 240px minmax(0, 1fr);\n        min-height: var(--stage);\n    }\n}\n@media (max-width: 850px) {\n    body .blu-dock #tags-search { width: 100% !important; }\n    body .blu-dock > div { width: 100%; }\n}\n';
 
   // css/rule34.css
-  var rule34_default = ':is(.sidebarRight, .postViewSidebarRight, .postListSidebarRight, #pv_leaderboard,\n    .nutaku-mobile, [class^="exo-native-"], a[href^="https://track.afcpatrk.com/"]),\n:is(#content, #post-view, #post-list) [data-nosnippet]:not(:has(#image, video, #navlinksContainer, form)) {\n    display: none !important;\n}\n\nbody .blu-dock { --accent: #b6dca5; }\n#blu-search {\n    width: 513px;\n    max-width: 100%;\n    min-width: 0;\n}\n#blu-search .tag-search, #blu-search form {\n    width: 100%;\n    margin: 0;\n    padding: 0;\n}\n#blu-search .tag-search > :not(form), #blu-search form > br { display: none; }\n#blu-search form {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr) 105px;\n    gap: 8px;\n}\n#blu-search .awesomplete { width: 100%; min-width: 0; }\n#blu-search :is(input[name="tags"], [type="submit"]) {\n    box-sizing: border-box;\n    width: 100%;\n    height: 32px;\n    margin: 0;\n    padding: 0 7px;\n    border: 1px solid #555;\n    border-radius: 0;\n    background: #333;\n    color: #f5f5f5;\n    font: 13px Arial, sans-serif;\n}\n#blu-search form [type="submit"] { font-weight: bold; cursor: pointer !important; }\n#blu-search [type="submit"]:hover { background: #444; }\n#blu-search :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }\n[data-blu-focus] :is(#header, #long-notice, #navlinksContainer, #resized_notice) {\n    display: none !important;\n}\n[data-blu-focus] #right-col,\n[data-blu-focus] #fit-to-screen .flexi > div:first-child {\n    min-width: 0;\n    margin: 0;\n}\n[data-blu-focus] :is(#gelcomVideoContainer, #fluid_video_wrapper_gelcomVideoPlayer):not(:fullscreen) {\n    width: 100% !important;\n    height: var(--stage) !important;\n    max-width: 100% !important;\n}\n[data-blu-focus] body { color: #f5f6f7; }\n[data-blu-focus] #content { margin: 0; padding: 0; width: 100%; }\n[data-blu-focus] #content :where(h1,h2,h3,h4,h5,h6,p,label,.tag-type-general a) {\n    color: #f5f6f7;\n}\n[data-blu-focus] #content .tag-count { color: #aaa; }\n[data-blu-focus] #content a:not([class], .tag a) { color: #b6dca5; }\n[data-blu-focus] #post-view .sidebar { box-sizing: border-box; padding: 8px; }\n[data-blu-focus] #tag-sidebar { display: flex; flex-direction: column; gap: 4px; }\n[data-blu-focus] :is(#right-col, #fit-to-screen, .fit-to-screen, #fit-to-screen > .flexi > div:first-child) {\n    width: 100%;\n}\n@media (max-width: 850px) {\n    [data-blu-focus] #post-view { display: flex; flex-direction: column; }\n    [data-blu-focus] #post-view .sidebar { order: 1; max-width: 100%; width: 100%; }\n}\n';
+  var rule34_default = '.blu-pool-notice,\n#status-notices > .blu-pool-notice + br,\n#status-notices > br:has(+ .blu-pool-notice:last-child),\n:is(.sidebarRight, .postViewSidebarRight, .postListSidebarRight, #pv_leaderboard,\n    .nutaku-mobile, [class^="exo-native-"], a[href^="https://track.afcpatrk.com/"]),\n:is(#content, #post-view, #post-list) [data-nosnippet]:not(:has(#image, video, #navlinksContainer, form)) {\n    display: none !important;\n}\n\nbody .blu-dock { --accent: #b6dca5; }\n#blu-search {\n    width: 513px;\n    max-width: 100%;\n    min-width: 0;\n}\n#blu-search .tag-search, #blu-search form {\n    width: 100%;\n    margin: 0;\n    padding: 0;\n}\n#blu-search .tag-search > :not(form), #blu-search form > br { display: none; }\n#blu-search form {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr) 105px;\n    gap: 8px;\n}\n#blu-search .awesomplete { width: 100%; min-width: 0; }\n#blu-search :is(input[name="tags"], [type="submit"]) {\n    box-sizing: border-box;\n    width: 100%;\n    height: 32px;\n    margin: 0;\n    padding: 0 7px;\n    border: 1px solid #555;\n    border-radius: 0;\n    background: #333;\n    color: #f5f5f5;\n    font: 13px Arial, sans-serif;\n}\n#blu-search form [type="submit"] { font-weight: bold; cursor: pointer !important; }\n#blu-search [type="submit"]:hover { background: #444; }\n#blu-search :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }\n[data-blu-focus] :is(#header, #long-notice, #navlinksContainer, #resized_notice) {\n    display: none !important;\n}\n[data-blu-focus] #right-col,\n[data-blu-focus] #fit-to-screen .flexi > div:first-child {\n    min-width: 0;\n    margin: 0;\n}\n[data-blu-focus] :is(#gelcomVideoContainer, #fluid_video_wrapper_gelcomVideoPlayer):not(:fullscreen) {\n    width: 100% !important;\n    height: var(--stage) !important;\n    max-width: 100% !important;\n}\n[data-blu-focus] body { color: #f5f6f7; }\n[data-blu-focus] #content { margin: 0; padding: 0; width: 100%; }\n[data-blu-focus] #content :where(h1,h2,h3,h4,h5,h6,p,label,.tag-type-general a) {\n    color: #f5f6f7;\n}\n[data-blu-focus] #content .tag-count { color: #aaa; }\n[data-blu-focus] #content a:not([class], .tag a) { color: #b6dca5; }\n[data-blu-focus] #post-view .sidebar { box-sizing: border-box; padding: 8px; }\n[data-blu-focus] #tag-sidebar { display: flex; flex-direction: column; gap: 4px; }\n[data-blu-focus] :is(#right-col, #fit-to-screen, .fit-to-screen, #fit-to-screen > .flexi > div:first-child) {\n    width: 100%;\n}\n@media (max-width: 850px) {\n    [data-blu-focus] #post-view { display: flex; flex-direction: column; }\n    [data-blu-focus] #post-view .sidebar { order: 1; max-width: 100%; width: 100%; }\n}\n';
 
   // script.js
   function main() {
@@ -236,6 +236,13 @@
       if (current && !canMove("next")) stop("End of search results.");
       else if (!current && (video || image) && canMove("next")) startSlider();
     }
+    function markPoolNotice() {
+      const notices = document.querySelectorAll("#status-notices > div:not(:has(.status-notice)), #post-view .status-notice:not(#navlinksContainer)");
+      for (const notice of notices) {
+        const text = notice.textContent.trim().replace(/\s+/g, " ");
+        notice.classList.toggle("blu-pool-notice", /^This post belongs to one or more pools\b/i.test(text));
+      }
+    }
     function mountRuleSearch() {
       const search = document.createElement("div");
       search.id = "blu-search";
@@ -271,12 +278,14 @@
       if (records.some((record) => record.addedNodes.length)) connect();
     });
     const navigation = new MutationObserver(syncNavigation);
+    let noticeObserver;
     let links;
     function connect() {
       if (!document.body) return;
       if (document.querySelector(".captcha-box")) {
         startup.disconnect();
         navigation.disconnect();
+        noticeObserver?.disconnect();
         resize.disconnect();
         cancel();
         toolbar.remove();
@@ -288,6 +297,14 @@
         root.removeAttribute("data-blu-focus");
         root.style.removeProperty("--blu-height");
         return;
+      }
+      if (isPost && !isGel && !noticeObserver) {
+        const notices = document.getElementById("status-notices");
+        if (notices) {
+          noticeObserver = new MutationObserver(markPoolNotice);
+          noticeObserver.observe(notices, { childList: true, subtree: true, characterData: true });
+        }
+        markPoolNotice();
       }
       if (isPost && !video && !image) {
         video = document.querySelector("video#gelcomVideoPlayer, #gelcomVideoContainer video, #fit-to-screen video:not([data-nosnippet] video), .image-container video");

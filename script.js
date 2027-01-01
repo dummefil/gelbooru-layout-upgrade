@@ -240,6 +240,15 @@ function main() {
         else if (!current && (video || image) && canMove('next')) startSlider();
     }
 
+    // Rule34 uses the same notice class for pool, parent and navigation messages.
+    function markPoolNotice() {
+        const notices = document.querySelectorAll('#status-notices > div:not(:has(.status-notice)), #post-view .status-notice:not(#navlinksContainer)');
+        for (const notice of notices) {
+            const text = notice.textContent.trim().replace(/\s+/g, ' ');
+            notice.classList.toggle('blu-pool-notice', /^This post belongs to one or more pools\b/i.test(text));
+        }
+    }
+
     function mountRuleSearch() {
         const search = document.createElement('div');
         search.id = 'blu-search';
@@ -281,12 +290,14 @@ function main() {
         if (records.some(record => record.addedNodes.length)) connect();
     });
     const navigation = new MutationObserver(syncNavigation);
+    let noticeObserver;
     let links;
     function connect() {
         if (!document.body) return;
         if (document.querySelector('.captcha-box')) {
             startup.disconnect();
             navigation.disconnect();
+            noticeObserver?.disconnect();
             resize.disconnect();
             cancel();
             toolbar.remove();
@@ -300,6 +311,14 @@ function main() {
             return;
         }
 
+        if (isPost && !isGel && !noticeObserver) {
+            const notices = document.getElementById('status-notices');
+            if (notices) {
+                noticeObserver = new MutationObserver(markPoolNotice);
+                noticeObserver.observe(notices, { childList: true, subtree: true, characterData: true });
+            }
+            markPoolNotice();
+        }
         if (isPost && !video && !image) {
             video = document.querySelector('video#gelcomVideoPlayer, #gelcomVideoContainer video, #fit-to-screen video:not([data-nosnippet] video), .image-container video');
             image = document.querySelector('img#image, .image-container picture img');

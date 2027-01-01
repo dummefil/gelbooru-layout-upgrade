@@ -1,3 +1,6 @@
+.blu-pool-notice,
+#status-notices > .blu-pool-notice + br,
+#status-notices > br:has(+ .blu-pool-notice:last-child),
 :is(.sidebarRight, .postViewSidebarRight, .postListSidebarRight, #pv_leaderboard,
     .nutaku-mobile, [class^="exo-native-"], a[href^="https://track.afcpatrk.com/"]),
 :is(#content, #post-view, #post-list) [data-nosnippet]:not(:has(#image, video, #navlinksContainer, form)) {
