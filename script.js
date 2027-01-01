@@ -7,12 +7,7 @@ function main() {
     const isPost = params.get('s') === 'view';
     const isGel = location.hostname.replace(/^www\./, '') === 'gelbooru.com';
     if (params.get('page') !== 'post' || (!isPost && params.get('s') !== 'list')) return;
-    if (document.querySelector('#blu-toolbar, .captcha-box')) return;
-
-    const video = document.querySelector('video#gelcomVideoPlayer, #gelcomVideoContainer video, #fit-to-screen video:not([data-nosnippet] video), .image-container video');
-    const image = document.querySelector('img#image, .image-container picture img');
-    const gallery = document.querySelector(isGel ? '.thumbnail-container' : '.image-list, #post-list');
-    if (isPost ? !video && !image : !gallery) return;
+    if (document.querySelector('#blu-styles, #blu-toolbar, .captcha-box')) return;
 
     const storageKey = 'booru-layout-upgrade.settings';
     const defaults = { focus: true, sliderEnabled: false, sliderTime: 2000, skipImage: false, skipVideo: false };
@@ -37,26 +32,24 @@ function main() {
         return settings;
     }
 
-    let settings;
+    let settings = readSettings();
     function save() {
         try {
             localStorage.setItem(storageKey, JSON.stringify(settings));
         } catch { /* Keep this tab usable without storage. */ }
     }
 
+    // At document-start the parser may not have created <head> or <body> yet.
     const root = document.documentElement;
     root.dataset.bluSite = isGel ? 'gel' : 'rule';
     root.dataset.bluPage = isPost ? 'post' : 'list';
+    root.toggleAttribute('data-blu-focus', settings.focus);
     const style = document.createElement('style');
     style.id = 'blu-styles';
     style.textContent = commonCss + '\n' + (isGel ? gelbooruCss : rule34Css);
-    if (isPost) (video || image).setAttribute('data-blu-media', '');
-    document.querySelector(isGel ? '#container > .aside' : '#post-view > .sidebar')?.classList.add('blu-sidebar');
-    document.head.append(style);
+    (document.head || root).append(style);
 
-    const dock = (isGel && document.querySelector('div.searchArea')) || document.createElement('div');
-    dock.classList.add('blu-dock');
-    if (!dock.isConnected) document.body.prepend(dock);
+    let video, image, dock;
     const toolbar = document.createElement('nav');
     toolbar.id = 'blu-toolbar';
     toolbar.setAttribute('aria-label', 'Post slideshow');
@@ -77,16 +70,15 @@ function main() {
         </div>
         <label title="Hide site menus and fit media to the window"><input type="checkbox" name="focus">Focus</label>
         <output role="status"></output>`;
-    dock.append(toolbar);
     const play = toolbar.querySelector('[data-action="play"]');
     const status = toolbar.querySelector('output');
     const delay = toolbar.querySelector('[name="sliderTime"]');
     const checks = toolbar.querySelectorAll('input[type="checkbox"]');
 
-    function measureDock() {
-        root.style.setProperty('--blu-height', dock.offsetHeight + 'px');
-    }
-    new ResizeObserver(measureDock).observe(dock);
+    const resize = new ResizeObserver(([entry]) => {
+        const height = entry.borderBoxSize[0].blockSize;
+        if (height) root.style.setProperty('--blu-height', height + 'px');
+    });
 
     function render() {
         root.toggleAttribute('data-blu-focus', settings.focus);
@@ -95,7 +87,6 @@ function main() {
         play.setAttribute('aria-pressed', settings.sliderEnabled);
         play.textContent = settings.sliderEnabled ? 'Ⅱ  Pause' : '▶  Slideshow';
         play.title = isPost ? 'Toggle automatic advance' : 'Start automatically when opening a post';
-        measureDock();
     }
 
     function searchLink(direction) {
@@ -187,7 +178,7 @@ function main() {
     function startSlider() {
         cancel();
         status.textContent = '';
-        if (!isPost || !settings.sliderEnabled || !canMove('next')) return;
+        if (!isPost || !(video || image) || !settings.sliderEnabled || !canMove('next')) return;
 
         current = new AbortController();
         const { signal } = current;
@@ -241,24 +232,96 @@ function main() {
         if (target.name !== 'focus') startSlider();
     });
 
-    function init() {
+    function syncNavigation() {
+        updateNavigation();
+        if (!isPost || !settings.sliderEnabled) return;
+        // An empty container is not the end of the search: Rule34 inserts the links later.
+        if (current && !canMove('next')) stop('End of search results.');
+        else if (!current && (video || image) && canMove('next')) startSlider();
+    }
+
+    // Media, search and navigation can arrive in any order, even after the initial HTML.
+    const startup = new MutationObserver(records => {
+        if (records.some(record => record.addedNodes.length)) connect();
+    });
+    const navigation = new MutationObserver(syncNavigation);
+    let links;
+    function connect() {
+        if (!document.body) return;
+        if (document.querySelector('.captcha-box')) {
+            startup.disconnect();
+            navigation.disconnect();
+            resize.disconnect();
+            cancel();
+            toolbar.remove();
+            if (dock?.matches('.searchArea')) dock.classList.remove('blu-dock');
+            else dock?.remove();
+            style.remove();
+            delete root.dataset.bluSite;
+            delete root.dataset.bluPage;
+            root.removeAttribute('data-blu-focus');
+            root.style.removeProperty('--blu-height');
+            return;
+        }
+
+        if (isPost && !video && !image) {
+            video = document.querySelector('video#gelcomVideoPlayer, #gelcomVideoContainer video, #fit-to-screen video:not([data-nosnippet] video), .image-container video');
+            image = document.querySelector('img#image, .image-container picture img');
+            (video || image)?.setAttribute('data-blu-media', '');
+        }
+        const search = isGel && document.querySelector('div.searchArea');
+        if (!dock || (search && search !== dock)) {
+            const host = isPost ? '#post-view, #navlinksContainer, #next_search_link, #prev_search_link' : '.thumbnail-container, .image-list, #post-list';
+            if (!search && !video && !image && !document.querySelector(host)) return;
+            // A late Gelbooru search form replaces the temporary dock, not the controls.
+            if (dock) {
+                resize.unobserve(dock);
+                if (!dock.matches('.searchArea')) dock.remove();
+            }
+            dock = search || document.createElement('div');
+            dock.classList.add('blu-dock');
+            if (!dock.isConnected) document.body.prepend(dock);
+            render();
+            dock.append(toolbar);
+            resize.observe(dock, { box: 'border-box' });
+        }
+        if (!isPost) {
+            if (!isGel || search) startup.disconnect();
+            return;
+        }
+        const container = document.getElementById('navlinksContainer');
+        if (container && container !== links) {
+            links = container;
+            navigation.disconnect();
+            navigation.observe(links, {
+                childList: true, subtree: true, attributes: true,
+                attributeFilter: ['style', 'hidden', 'aria-disabled', 'href'],
+            });
+        }
+        syncNavigation();
+        if (!video && !image) return;
+        if (isGel && !search) return;
+        if (links || (canMove('next') && canMove('prev'))) startup.disconnect();
+    }
+
+    startup.observe(root, { childList: true, subtree: true });
+    connect();
+    window.addEventListener('pagehide', cancel);
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
         settings = readSettings();
         render();
-        updateNavigation();
-        startSlider();
-    }
-    init();
-    const links = isPost && document.getElementById('navlinksContainer');
-    if (links) {
-        const observer = new MutationObserver(() => {
-            updateNavigation();
-            if (settings.sliderEnabled && !canMove('next')) stop('End of search results.');
-            else if (!current) startSlider();
-        });
-        observer.observe(links, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'hidden', 'aria-disabled'] });
-    }
-    window.addEventListener('pagehide', cancel);
-    window.addEventListener('pageshow', event => { if (event.persisted) init(); });
+        syncNavigation();
+    });
 }
 
-main();
+if (document.documentElement) {
+    main();
+} else {
+    const parser = new MutationObserver(() => {
+        if (!document.documentElement) return;
+        parser.disconnect();
+        main();
+    });
+    parser.observe(document, { childList: true });
+}

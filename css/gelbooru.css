@@ -7,6 +7,7 @@ main > div[style*="padding: 20px"]:has(> a[rel~="nofollow"][target="_blank"]),
 }
 
 body .blu-dock > div { min-width: 0; }
+.searchArea #blu-toolbar { order: 1; }
 body .blu-dock form {
     margin: 0;
     display: flex;

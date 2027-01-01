@@ -1,5 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { chromium } = require('playwright');
 
@@ -7,10 +8,10 @@ const script = join(__dirname, '..', 'dist', 'booru-layout-upgrade.user.js');
 const rule = 'https://rule34.xxx/index.php?page=post&s=view&id=11&tags=blue_sky+';
 const gel = 'https://gelbooru.com/index.php?page=post&s=view&id=42&tags=blue+sky';
 const image = `<img id="image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/%3E">`;
-const links = `<div id="navlinksContainer">
+const searchButtons = `
     <a id="prev_search_link" href="#" onclick="document.title += 'P'; return false">Previous</a>
-    <a id="next_search_link" href="#" onclick="document.title += 'N'; return false">Next</a>
-</div>`;
+    <a id="next_search_link" href="#" onclick="document.title += 'N'; return false">Next</a>`;
+const links = `<div id="navlinksContainer">${searchButtons}</div>`;
 const rulePost = `<div id="content"><div id="post-view">
     <div class="sidebar">Tags</div>
     <div id="right-col" class="content"><div id="fit-to-screen"><div class="flexi"><div>
@@ -34,7 +35,7 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
-async function open(t, url, html, api) {
+async function newPage(t) {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -43,6 +44,11 @@ async function open(t, url, html, api) {
         assert.deepEqual(errors, []);
     });
     page.setDefaultTimeout(3000);
+    return page;
+}
+
+async function open(t, url, html, api) {
+    const page = await newPage(t);
     const time = Date.UTC(2026, 0, 1);
     await page.clock.install({ time });
     await page.clock.pauseAt(time + 1000);
@@ -53,10 +59,63 @@ async function open(t, url, html, api) {
         const body = typeof html === 'function' ? html(request.url()) : html;
         return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' + body });
     });
+    await page.addInitScript({ path: script });
     await page.goto(url);
-    await page.addScriptTag({ path: script });
     return page;
 }
+
+test('Tampermonkey checks and downloads the latest release, not a pinned version', () => {
+    const header = readFileSync(script, 'utf8').split('// ==/UserScript==')[0];
+    const latest = 'https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js';
+    assert.match(header, /^\/\/ @version\s+\d+\.\d+\.\d+$/m);
+    assert.equal(header.match(/^\/\/ @updateURL\s+(\S+)$/m)?.[1], latest);
+    assert.equal(header.match(/^\/\/ @downloadURL\s+(\S+)$/m)?.[1], latest);
+});
+
+test('document-start styles and late search buttons work while HTML is still loading', async t => {
+    const runAt = readFileSync(script, 'utf8').match(/^\/\/ @run-at\s+(\S+)$/m)?.[1];
+    assert.equal(runAt, 'document-start');
+    const page = await newPage(t);
+    await page.addInitScript({ path: script });
+    const gate = Promise.withResolvers();
+    const html = rulePost.replace(links + image, '<script src="/hold.js"></script>');
+    await page.route('**/*', route => {
+        if (route.request().resourceType() === 'document') {
+            return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' + html });
+        }
+        if (route.request().url().endsWith('/hold.js')) {
+            return gate.promise.then(() => route.fulfill({ contentType: 'text/javascript', body: '' }));
+        }
+        return route.abort();
+    });
+    await page.goto(rule, { waitUntil: 'commit' });
+    const ad = page.locator('#pv_leaderboard');
+    await ad.waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#image').count(), 0);
+    assert.equal(await page.locator('#blu-styles').count(), 1);
+    assert.equal(await page.locator('html[data-blu-focus]').count(), 1);
+    assert.equal(await ad.isVisible(), false);
+    const bar = page.locator('#blu-toolbar');
+    assert.equal(await bar.locator('[data-action=next]').isDisabled(), true);
+
+    await ad.evaluate((el, markup) => el.insertAdjacentHTML('afterend', markup), image);
+    const top = await page.locator('#image').evaluate(el => el.getBoundingClientRect().top);
+    await ad.evaluate(el => el.insertAdjacentHTML('afterend', '<div id="navlinksContainer"></div>'));
+    const container = page.locator('#navlinksContainer');
+    await container.evaluate((el, html) => { el.innerHTML = html; }, searchButtons);
+    assert.equal(await page.locator('#image').evaluate(el => el.getBoundingClientRect().top), top);
+    await bar.locator('[data-action=next]').click();
+    await bar.locator('[data-action=prev]').click();
+    assert.equal(await page.title(), 'NP');
+    assert.equal(await page.evaluate(() => document.readyState), 'loading');
+
+    gate.resolve();
+    await page.waitForLoadState('load');
+    assert.equal(await bar.count(), 1);
+    assert.equal(await page.locator('#blu-styles').count(), 1);
+    await bar.locator('[data-action=next]').click();
+    assert.equal(await page.title(), 'NPN');
+});
 
 test('Rule34 uses native search links even in focus mode; pausing cancels the image timer', async t => {
     const page = await open(t, rule, rulePost);
@@ -114,6 +173,20 @@ test('Gelbooru hides both ads, keeps the image and search, and restores the head
     assert.equal(await page.locator('header').isVisible(), true);
 });
 
+test('Gelbooru attaches the toolbar to a late search form without moving the post', async t => {
+    const page = await open(t, gel, '<div id="container"><main>' + image + '</main></div>');
+    const toolbar = page.locator('#blu-toolbar');
+    const media = page.locator('#image');
+    const before = await media.boundingBox();
+    await page.locator('main').evaluate(el => el.insertAdjacentHTML('beforebegin',
+        '<div class="searchArea"><div><form><input id="tags-search"></form></div></div>'));
+    await page.locator('.searchArea #blu-toolbar').waitFor();
+    assert.equal(await toolbar.count(), 1);
+    assert.equal(await page.locator('.blu-dock').count(), 1);
+    assert.equal(await toolbar.locator('[data-action=next]').isEnabled(), true);
+    assert.deepEqual(await media.boundingBox(), before);
+});
+
 test('Gelbooru mobile search and toolbar do not overlap the image', async t => {
     const native = '<style>@media(max-width:850px){.searchArea{position:relative;top:60px}}</style>';
     const page = await open(t, gel, native + gelImage);
@@ -169,13 +242,14 @@ test('the image timer advances once, but never on a subsequent gallery page', as
     await page.clock.runFor(1000);
     assert.equal(await page.title(), 'N');
     await page.goto(gallery);
-    await page.addScriptTag({ path: script });
     await page.clock.runFor(5000);
     assert.equal(await page.title(), '');
 });
 
-test('no toolbar on a CAPTCHA or an unrelated route', async t => {
+test('document-start leaves a CAPTCHA and unrelated routes alone', async t => {
     const captcha = await open(t, rule, '<div class="captcha-box">CAPTCHA</div>');
     const other = await open(t, 'https://gelbooru.com/index.php?page=account', gelPost(image));
-    for (const page of [captcha, other]) assert.equal(await page.locator('#blu-toolbar').count(), 0);
+    for (const page of [captcha, other]) {
+        assert.equal(await page.locator('#blu-toolbar, #blu-styles, html[data-blu-focus]').count(), 0);
+    }
 });

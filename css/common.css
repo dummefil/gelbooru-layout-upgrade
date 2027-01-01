@@ -13,6 +13,7 @@ body .blu-dock {
     gap: 8px 16px;
     padding: 10px 12px;
     margin: 0;
+    min-height: 56px;
     height: auto !important;
     max-width: 100%;
     background: #1f1f1f;
@@ -96,7 +97,7 @@ html[data-blu-focus] {
         inset: 0 0 auto auto;
         border-bottom-left-radius: 4px;
     }
-    [data-blu-focus][data-blu-page="post"] .blu-sidebar {
+    [data-blu-focus][data-blu-page="post"] :is(#container > .aside, #post-view > .sidebar) {
         position: sticky;
         top: var(--blu-height, 56px);
         align-self: start;

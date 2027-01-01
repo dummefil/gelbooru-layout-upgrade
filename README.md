@@ -28,6 +28,8 @@ This repository contains two sets of styles: 'Minimal' and 'Minimalistic,' along
 
 One script works on both sites. If you used the old Gelbooru script or Stylus styles, disable them first.
 
+Install it once. Leave update checks enabled in Tampermonkey to get new releases automatically.
+
 <details>
 <summary>Как установить</summary>
 
@@ -36,6 +38,8 @@ One script works on both sites. If you used the old Gelbooru script or Stylus st
 3. Обнови вкладку с Gelbooru или Rule34. Открой пост из поиска и нажми **▶ Slideshow**.
 
 Если у тебя уже стоял старый скрипт для Gelbooru, отключи его и стили для этих сайтов в Stylus. Теперь всё в одном скрипте.
+
+Ставить скрипт каждый раз не надо. Оставь проверку обновлений включённой в Tampermonkey, и он сам подтянет новую версию.
 
 </details>
 

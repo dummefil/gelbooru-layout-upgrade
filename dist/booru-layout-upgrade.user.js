@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Booru Layout Upgrade — Gelbooru & Rule34
 // @namespace    https://github.com/dummefil/gelbooru-layout-upgrade
-// @version      2.0.3
+// @version      2.0.4
 // @updateURL    https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @downloadURL  https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @description  Focus view, cosmetic ad filtering and a slideshow for Gelbooru and Rule34 search results.
@@ -10,16 +10,16 @@
 // @match        https://www.gelbooru.com/*
 // @match        https://rule34.xxx/*
 // @match        https://www.rule34.xxx/*
-// @run-at       document-end
+// @run-at       document-start
 // @noframes
 // @grant        none
 // ==/UserScript==
 (() => {
   // css/common.css
-  var common_default = '[data-blu-site] :is(ins[data-zoneid], [data-cl-spot], iframe[src*="/aff_ad?"], a[rel~="sponsored"]) { display: none !important; }\n\nbody .blu-dock {\n    position: relative;\n    top: auto;\n    z-index: 3000;\n    --accent: #9dcaff;\n    box-sizing: border-box;\n    display: flex;\n    align-items: center;\n    justify-content: flex-end;\n    flex-wrap: wrap;\n    gap: 8px 16px;\n    padding: 10px 12px;\n    margin: 0;\n    height: auto !important;\n    max-width: 100%;\n    background: #1f1f1f;\n    color: #f5f6f7;\n    font: 13px/1.2 system-ui, sans-serif;\n}\n#blu-toolbar, #blu-toolbar label, #blu-toolbar .blu-transport {\n    display: flex;\n    align-items: center;\n    gap: 5px;\n}\n#blu-toolbar {\n    flex-wrap: wrap;\n    justify-content: center;\n    gap: 8px 14px;\n    color: inherit;\n    font: inherit;\n}\n#blu-toolbar label, #blu-toolbar input, #blu-toolbar button {\n    box-sizing: border-box;\n    margin: 0;\n    padding: 0;\n    color: inherit;\n    font: inherit;\n    white-space: nowrap;\n    cursor: pointer;\n}\n#blu-toolbar button, #blu-toolbar input[type="number"] {\n    border: 1px solid #525457;\n    border-radius: 5px;\n    height: 32px;\n    background: #303234;\n    padding: 0 9px;\n}\n#blu-toolbar button { display: inline-flex; align-items: center; justify-content: center; }\n#blu-toolbar button:disabled { opacity: .43; cursor: default; }\n#blu-toolbar button:enabled:hover { border-color: var(--accent); }\n#blu-toolbar :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n#blu-toolbar button[aria-pressed] { min-width: 92px; gap: 7px; }\n#blu-toolbar button[aria-pressed="true"] { color: #1f1f1f; background: var(--accent); }\n#blu-toolbar input[type="number"] {\n    width: 76px;\n    padding: 0 4px;\n    font-variant-numeric: tabular-nums;\n    cursor: text;\n}\n#blu-toolbar input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); }\n#blu-toolbar .blu-skip { display: grid; gap: 4px; font-size: 12px; }\n#blu-toolbar output:not(:empty) {\n    position: absolute;\n    z-index: 1;\n    top: 100%;\n    right: 0;\n    padding: 6px 12px;\n    background: #1f1f1f;\n    color: var(--accent);\n}\n\n[data-blu-page="list"] #blu-toolbar button:not([aria-pressed]) { display: none; }\n\n/* Focus view. Leave native page structure and scrolling intact in standard mode. */\nhtml[data-blu-focus] {\n    --stage: calc(100dvh - var(--blu-height, 56px));\n}\n[data-blu-focus] body { margin: 0; padding: 0; }\n[data-blu-focus] [data-blu-media] {\n    display: block;\n    margin: 0 auto;\n    width: 100% !important;\n    height: var(--stage) !important;\n    max-width: 100% !important;\n    max-height: var(--stage) !important;\n    object-fit: contain;\n    background: #1f1f1f;\n}\n[data-blu-focus] :fullscreen { --stage: 100dvh; }\n@media (min-width: 851px) {\n    html[data-blu-focus] body { padding-top: var(--blu-height, 56px); }\n    [data-blu-focus] body .blu-dock {\n        position: fixed;\n        inset: 0 0 auto auto;\n        border-bottom-left-radius: 4px;\n    }\n    [data-blu-focus][data-blu-page="post"] .blu-sidebar {\n        position: sticky;\n        top: var(--blu-height, 56px);\n        align-self: start;\n        max-height: var(--stage);\n        box-sizing: border-box;\n        overflow-y: auto;\n    }\n}\n@media (max-width: 850px) {\n    body .blu-dock { justify-content: center; }\n    [data-blu-focus] img[data-blu-media] { height: auto !important; }\n}\n';
+  var common_default = '[data-blu-site] :is(ins[data-zoneid], [data-cl-spot], iframe[src*="/aff_ad?"], a[rel~="sponsored"]) { display: none !important; }\n\nbody .blu-dock {\n    position: relative;\n    top: auto;\n    z-index: 3000;\n    --accent: #9dcaff;\n    box-sizing: border-box;\n    display: flex;\n    align-items: center;\n    justify-content: flex-end;\n    flex-wrap: wrap;\n    gap: 8px 16px;\n    padding: 10px 12px;\n    margin: 0;\n    min-height: 56px;\n    height: auto !important;\n    max-width: 100%;\n    background: #1f1f1f;\n    color: #f5f6f7;\n    font: 13px/1.2 system-ui, sans-serif;\n}\n#blu-toolbar, #blu-toolbar label, #blu-toolbar .blu-transport {\n    display: flex;\n    align-items: center;\n    gap: 5px;\n}\n#blu-toolbar {\n    flex-wrap: wrap;\n    justify-content: center;\n    gap: 8px 14px;\n    color: inherit;\n    font: inherit;\n}\n#blu-toolbar label, #blu-toolbar input, #blu-toolbar button {\n    box-sizing: border-box;\n    margin: 0;\n    padding: 0;\n    color: inherit;\n    font: inherit;\n    white-space: nowrap;\n    cursor: pointer;\n}\n#blu-toolbar button, #blu-toolbar input[type="number"] {\n    border: 1px solid #525457;\n    border-radius: 5px;\n    height: 32px;\n    background: #303234;\n    padding: 0 9px;\n}\n#blu-toolbar button { display: inline-flex; align-items: center; justify-content: center; }\n#blu-toolbar button:disabled { opacity: .43; cursor: default; }\n#blu-toolbar button:enabled:hover { border-color: var(--accent); }\n#blu-toolbar :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }\n#blu-toolbar button[aria-pressed] { min-width: 92px; gap: 7px; }\n#blu-toolbar button[aria-pressed="true"] { color: #1f1f1f; background: var(--accent); }\n#blu-toolbar input[type="number"] {\n    width: 76px;\n    padding: 0 4px;\n    font-variant-numeric: tabular-nums;\n    cursor: text;\n}\n#blu-toolbar input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); }\n#blu-toolbar .blu-skip { display: grid; gap: 4px; font-size: 12px; }\n#blu-toolbar output:not(:empty) {\n    position: absolute;\n    z-index: 1;\n    top: 100%;\n    right: 0;\n    padding: 6px 12px;\n    background: #1f1f1f;\n    color: var(--accent);\n}\n\n[data-blu-page="list"] #blu-toolbar button:not([aria-pressed]) { display: none; }\n\n/* Focus view. Leave native page structure and scrolling intact in standard mode. */\nhtml[data-blu-focus] {\n    --stage: calc(100dvh - var(--blu-height, 56px));\n}\n[data-blu-focus] body { margin: 0; padding: 0; }\n[data-blu-focus] [data-blu-media] {\n    display: block;\n    margin: 0 auto;\n    width: 100% !important;\n    height: var(--stage) !important;\n    max-width: 100% !important;\n    max-height: var(--stage) !important;\n    object-fit: contain;\n    background: #1f1f1f;\n}\n[data-blu-focus] :fullscreen { --stage: 100dvh; }\n@media (min-width: 851px) {\n    html[data-blu-focus] body { padding-top: var(--blu-height, 56px); }\n    [data-blu-focus] body .blu-dock {\n        position: fixed;\n        inset: 0 0 auto auto;\n        border-bottom-left-radius: 4px;\n    }\n    [data-blu-focus][data-blu-page="post"] :is(#container > .aside, #post-view > .sidebar) {\n        position: sticky;\n        top: var(--blu-height, 56px);\n        align-self: start;\n        max-height: var(--stage);\n        box-sizing: border-box;\n        overflow-y: auto;\n    }\n}\n@media (max-width: 850px) {\n    body .blu-dock { justify-content: center; }\n    [data-blu-focus] img[data-blu-media] { height: auto !important; }\n}\n';
 
   // css/gelbooru.css
-  var gelbooru_default = '/* The first two anonymous slots above the media are ads, not the player or its children. */\n:is(.headerAd, .footerAd, .footerAd2),\nmain > div[style*="padding: 20px"]:has(> a[rel~="nofollow"][target="_blank"]),\n.mainBodyPadding > :is(iframe:first-child, center:last-child, a:first-child),\n.mainBodyPadding > div:is(:first-child, :nth-child(2)):not([id], [class]):not(:has(img#image, video, picture, form, .image-container)) {\n    display: none !important;\n}\n\nbody .blu-dock > div { min-width: 0; }\nbody .blu-dock form {\n    margin: 0;\n    display: flex;\n    align-items: center;\n    gap: 8px;\n}\nbody .blu-dock #tags-search {\n    width: min(400px, 35vw) !important;\n    min-width: 0;\n    box-sizing: border-box;\n    height: 32px;\n}\n[data-blu-focus] :is(#long-notice, .navSubmenu, .topnav, #resize-link, #scrollebox),\n[data-blu-focus] #container > header,\n[data-blu-focus] div.searchArea a,\n[data-blu-focus] .mainBodyPadding > br {\n    display: none !important;\n}\n[data-blu-focus] #container > main { min-width: 0; margin: 0; }\n[data-blu-focus] .mainBodyPadding {\n    padding: 0;\n    display: flex;\n    flex-direction: column;\n}\n[data-blu-focus] .image-container,\n[data-blu-focus] .image-container picture { display: flex; width: 100%; }\n[data-blu-focus] #container > .aside {\n    border: none;\n    padding-right: 20px;\n}\n@media (min-width: 851px) {\n    [data-blu-focus] #container {\n        grid-template-columns: 240px minmax(0, 1fr);\n        min-height: var(--stage);\n    }\n}\n@media (max-width: 850px) {\n    body .blu-dock #tags-search { width: 100% !important; }\n    body .blu-dock > div { width: 100%; }\n}\n';
+  var gelbooru_default = '/* The first two anonymous slots above the media are ads, not the player or its children. */\n:is(.headerAd, .footerAd, .footerAd2),\nmain > div[style*="padding: 20px"]:has(> a[rel~="nofollow"][target="_blank"]),\n.mainBodyPadding > :is(iframe:first-child, center:last-child, a:first-child),\n.mainBodyPadding > div:is(:first-child, :nth-child(2)):not([id], [class]):not(:has(img#image, video, picture, form, .image-container)) {\n    display: none !important;\n}\n\nbody .blu-dock > div { min-width: 0; }\n.searchArea #blu-toolbar { order: 1; }\nbody .blu-dock form {\n    margin: 0;\n    display: flex;\n    align-items: center;\n    gap: 8px;\n}\nbody .blu-dock #tags-search {\n    width: min(400px, 35vw) !important;\n    min-width: 0;\n    box-sizing: border-box;\n    height: 32px;\n}\n[data-blu-focus] :is(#long-notice, .navSubmenu, .topnav, #resize-link, #scrollebox),\n[data-blu-focus] #container > header,\n[data-blu-focus] div.searchArea a,\n[data-blu-focus] .mainBodyPadding > br {\n    display: none !important;\n}\n[data-blu-focus] #container > main { min-width: 0; margin: 0; }\n[data-blu-focus] .mainBodyPadding {\n    padding: 0;\n    display: flex;\n    flex-direction: column;\n}\n[data-blu-focus] .image-container,\n[data-blu-focus] .image-container picture { display: flex; width: 100%; }\n[data-blu-focus] #container > .aside {\n    border: none;\n    padding-right: 20px;\n}\n@media (min-width: 851px) {\n    [data-blu-focus] #container {\n        grid-template-columns: 240px minmax(0, 1fr);\n        min-height: var(--stage);\n    }\n}\n@media (max-width: 850px) {\n    body .blu-dock #tags-search { width: 100% !important; }\n    body .blu-dock > div { width: 100%; }\n}\n';
 
   // css/rule34.css
   var rule34_default = ':is(.sidebarRight, .postViewSidebarRight, .postListSidebarRight, #pv_leaderboard,\n    .nutaku-mobile, [class^="exo-native-"], a[href^="https://track.afcpatrk.com/"]),\n:is(#content, #post-view, #post-list) [data-nosnippet]:not(:has(#image, video, #navlinksContainer, form)) {\n    display: none !important;\n}\n\nbody .blu-dock { --accent: #b6dca5; }\n[data-blu-focus] :is(#header, #long-notice, #navlinksContainer, #resized_notice) {\n    display: none !important;\n}\n[data-blu-focus] #right-col,\n[data-blu-focus] #fit-to-screen .flexi > div:first-child {\n    min-width: 0;\n    margin: 0;\n}\n[data-blu-focus] :is(#gelcomVideoContainer, #fluid_video_wrapper_gelcomVideoPlayer):not(:fullscreen) {\n    width: 100% !important;\n    height: var(--stage) !important;\n    max-width: 100% !important;\n}\n[data-blu-focus] body { background: #1f1f1f; color: #f5f6f7; }\n[data-blu-focus] #content { margin: 0; padding: 0; width: 100%; }\n[data-blu-focus] #content :where(h1,h2,h3,h4,h5,h6,p,label,.tag-type-general a) {\n    color: #f5f6f7;\n}\n[data-blu-focus] #content .tag-count { color: #aaa; }\n[data-blu-focus] #content a:not([class], .tag a) { color: #b6dca5; }\n[data-blu-focus] #post-view .sidebar { box-sizing: border-box; padding: 8px; }\n[data-blu-focus] #tag-sidebar { display: flex; flex-direction: column; gap: 4px; }\n[data-blu-focus] :is(#right-col, #fit-to-screen, .fit-to-screen, #fit-to-screen > .flexi > div:first-child) {\n    width: 100%;\n}\n@media (max-width: 850px) {\n    [data-blu-focus] #post-view { display: flex; flex-direction: column; }\n    [data-blu-focus] #post-view .sidebar { order: 1; max-width: 100%; width: 100%; }\n}\n';
@@ -30,11 +30,7 @@
     const isPost = params.get("s") === "view";
     const isGel = location.hostname.replace(/^www\./, "") === "gelbooru.com";
     if (params.get("page") !== "post" || !isPost && params.get("s") !== "list") return;
-    if (document.querySelector("#blu-toolbar, .captcha-box")) return;
-    const video = document.querySelector("video#gelcomVideoPlayer, #gelcomVideoContainer video, #fit-to-screen video:not([data-nosnippet] video), .image-container video");
-    const image = document.querySelector("img#image, .image-container picture img");
-    const gallery = document.querySelector(isGel ? ".thumbnail-container" : ".image-list, #post-list");
-    if (isPost ? !video && !image : !gallery) return;
+    if (document.querySelector("#blu-styles, #blu-toolbar, .captcha-box")) return;
     const storageKey = "booru-layout-upgrade.settings";
     const defaults = { focus: true, sliderEnabled: false, sliderTime: 2e3, skipImage: false, skipVideo: false };
     function readSettings() {
@@ -56,7 +52,7 @@
       if (settings2.skipImage && settings2.skipVideo) settings2.skipVideo = false;
       return settings2;
     }
-    let settings;
+    let settings = readSettings();
     function save() {
       try {
         localStorage.setItem(storageKey, JSON.stringify(settings));
@@ -66,15 +62,12 @@
     const root = document.documentElement;
     root.dataset.bluSite = isGel ? "gel" : "rule";
     root.dataset.bluPage = isPost ? "post" : "list";
+    root.toggleAttribute("data-blu-focus", settings.focus);
     const style = document.createElement("style");
     style.id = "blu-styles";
     style.textContent = common_default + "\n" + (isGel ? gelbooru_default : rule34_default);
-    if (isPost) (video || image).setAttribute("data-blu-media", "");
-    document.querySelector(isGel ? "#container > .aside" : "#post-view > .sidebar")?.classList.add("blu-sidebar");
-    document.head.append(style);
-    const dock = isGel && document.querySelector("div.searchArea") || document.createElement("div");
-    dock.classList.add("blu-dock");
-    if (!dock.isConnected) document.body.prepend(dock);
+    (document.head || root).append(style);
+    let video, image, dock;
     const toolbar = document.createElement("nav");
     toolbar.id = "blu-toolbar";
     toolbar.setAttribute("aria-label", "Post slideshow");
@@ -95,15 +88,14 @@
         </div>
         <label title="Hide site menus and fit media to the window"><input type="checkbox" name="focus">Focus</label>
         <output role="status"></output>`;
-    dock.append(toolbar);
     const play = toolbar.querySelector('[data-action="play"]');
     const status = toolbar.querySelector("output");
     const delay = toolbar.querySelector('[name="sliderTime"]');
     const checks = toolbar.querySelectorAll('input[type="checkbox"]');
-    function measureDock() {
-      root.style.setProperty("--blu-height", dock.offsetHeight + "px");
-    }
-    new ResizeObserver(measureDock).observe(dock);
+    const resize = new ResizeObserver(([entry]) => {
+      const height = entry.borderBoxSize[0].blockSize;
+      if (height) root.style.setProperty("--blu-height", height + "px");
+    });
     function render() {
       root.toggleAttribute("data-blu-focus", settings.focus);
       for (const input of checks) input.checked = settings[input.name];
@@ -111,7 +103,6 @@
       play.setAttribute("aria-pressed", settings.sliderEnabled);
       play.textContent = settings.sliderEnabled ? "\u2161  Pause" : "\u25B6  Slideshow";
       play.title = isPost ? "Toggle automatic advance" : "Start automatically when opening a post";
-      measureDock();
     }
     function searchLink(direction) {
       const selector = isGel ? `a[onclick*="navigate${direction === "next" ? "Next" : "Prev"}"]` : `#${direction}_search_link`;
@@ -185,7 +176,7 @@
     function startSlider() {
       cancel();
       status.textContent = "";
-      if (!isPost || !settings.sliderEnabled || !canMove("next")) return;
+      if (!isPost || !(video || image) || !settings.sliderEnabled || !canMove("next")) return;
       current = new AbortController();
       const { signal } = current;
       const next = () => navigate("next");
@@ -239,26 +230,92 @@
       render();
       if (target.name !== "focus") startSlider();
     });
-    function init() {
-      settings = readSettings();
-      render();
+    function syncNavigation() {
       updateNavigation();
-      startSlider();
+      if (!isPost || !settings.sliderEnabled) return;
+      if (current && !canMove("next")) stop("End of search results.");
+      else if (!current && (video || image) && canMove("next")) startSlider();
     }
-    init();
-    const links = isPost && document.getElementById("navlinksContainer");
-    if (links) {
-      const observer = new MutationObserver(() => {
-        updateNavigation();
-        if (settings.sliderEnabled && !canMove("next")) stop("End of search results.");
-        else if (!current) startSlider();
-      });
-      observer.observe(links, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "hidden", "aria-disabled"] });
+    const startup = new MutationObserver((records) => {
+      if (records.some((record) => record.addedNodes.length)) connect();
+    });
+    const navigation = new MutationObserver(syncNavigation);
+    let links;
+    function connect() {
+      if (!document.body) return;
+      if (document.querySelector(".captcha-box")) {
+        startup.disconnect();
+        navigation.disconnect();
+        resize.disconnect();
+        cancel();
+        toolbar.remove();
+        if (dock?.matches(".searchArea")) dock.classList.remove("blu-dock");
+        else dock?.remove();
+        style.remove();
+        delete root.dataset.bluSite;
+        delete root.dataset.bluPage;
+        root.removeAttribute("data-blu-focus");
+        root.style.removeProperty("--blu-height");
+        return;
+      }
+      if (isPost && !video && !image) {
+        video = document.querySelector("video#gelcomVideoPlayer, #gelcomVideoContainer video, #fit-to-screen video:not([data-nosnippet] video), .image-container video");
+        image = document.querySelector("img#image, .image-container picture img");
+        (video || image)?.setAttribute("data-blu-media", "");
+      }
+      const search = isGel && document.querySelector("div.searchArea");
+      if (!dock || search && search !== dock) {
+        const host = isPost ? "#post-view, #navlinksContainer, #next_search_link, #prev_search_link" : ".thumbnail-container, .image-list, #post-list";
+        if (!search && !video && !image && !document.querySelector(host)) return;
+        if (dock) {
+          resize.unobserve(dock);
+          if (!dock.matches(".searchArea")) dock.remove();
+        }
+        dock = search || document.createElement("div");
+        dock.classList.add("blu-dock");
+        if (!dock.isConnected) document.body.prepend(dock);
+        render();
+        dock.append(toolbar);
+        resize.observe(dock, { box: "border-box" });
+      }
+      if (!isPost) {
+        if (!isGel || search) startup.disconnect();
+        return;
+      }
+      const container = document.getElementById("navlinksContainer");
+      if (container && container !== links) {
+        links = container;
+        navigation.disconnect();
+        navigation.observe(links, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["style", "hidden", "aria-disabled", "href"]
+        });
+      }
+      syncNavigation();
+      if (!video && !image) return;
+      if (isGel && !search) return;
+      if (links || canMove("next") && canMove("prev")) startup.disconnect();
     }
+    startup.observe(root, { childList: true, subtree: true });
+    connect();
     window.addEventListener("pagehide", cancel);
     window.addEventListener("pageshow", (event) => {
-      if (event.persisted) init();
+      if (!event.persisted) return;
+      settings = readSettings();
+      render();
+      syncNavigation();
     });
   }
-  main();
+  if (document.documentElement) {
+    main();
+  } else {
+    const parser = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      parser.disconnect();
+      main();
+    });
+    parser.observe(document, { childList: true });
+  }
 })();

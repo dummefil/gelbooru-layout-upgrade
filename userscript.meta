@@ -10,7 +10,7 @@
 // @match        https://www.gelbooru.com/*
 // @match        https://rule34.xxx/*
 // @match        https://www.rule34.xxx/*
-// @run-at       document-end
+// @run-at       document-start
 // @noframes
 // @grant        none
 // ==/UserScript==
