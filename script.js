@@ -9,6 +9,25 @@ function main() {
     if (params.get('page') !== 'post' || (!isPost && params.get('s') !== 'list')) return;
     if (document.querySelector('#blu-styles, #blu-toolbar, .captcha-box')) return;
 
+    // The CSS is bundled. Install it before storage reads or looking for page controls.
+    const root = document.documentElement;
+    root.dataset.bluSite = isGel ? 'gel' : 'rule';
+    root.dataset.bluPage = isPost ? 'post' : 'list';
+    root.setAttribute('data-blu-pending', '');
+    const style = document.createElement('style');
+    style.id = 'blu-styles';
+    style.textContent = commonCss + '\n' + (isGel ? gelbooruCss : rule34Css);
+    (document.head || root).append(style);
+
+    // Never strand a site's search form if the markup changes or startup fails.
+    const revealTimer = setTimeout(revealSearch, 2000);
+    document.addEventListener('DOMContentLoaded', revealSearch, { once: true });
+    function revealSearch() {
+        clearTimeout(revealTimer);
+        document.removeEventListener('DOMContentLoaded', revealSearch);
+        root.removeAttribute('data-blu-pending');
+    }
+
     const storageKey = 'booru-layout-upgrade.settings';
     const defaults = { focus: true, sliderEnabled: false, sliderTime: 2000, skipImage: false, skipVideo: false };
 
@@ -39,15 +58,7 @@ function main() {
         } catch { /* Keep this tab usable without storage. */ }
     }
 
-    // At document-start the parser may not have created <head> or <body> yet.
-    const root = document.documentElement;
-    root.dataset.bluSite = isGel ? 'gel' : 'rule';
-    root.dataset.bluPage = isPost ? 'post' : 'list';
     root.toggleAttribute('data-blu-focus', settings.focus);
-    const style = document.createElement('style');
-    style.id = 'blu-styles';
-    style.textContent = commonCss + '\n' + (isGel ? gelbooruCss : rule34Css);
-    (document.head || root).append(style);
 
     let video, image, dock;
     const toolbar = document.createElement('nav');
@@ -276,6 +287,7 @@ function main() {
             if (focused || field.value || params.has('tags')) input.value = field.value;
             if (!input.hasAttribute('aria-label')) input.setAttribute('aria-label', 'Search tags');
             search.replaceChildren(native);
+            revealSearch();
             if (focused) input.focus({ preventScroll: true });
         }
         if (document.readyState === 'loading') {
@@ -295,6 +307,7 @@ function main() {
     function connect() {
         if (!document.body) return;
         if (document.querySelector('.captcha-box')) {
+            revealSearch();
             startup.disconnect();
             navigation.disconnect();
             noticeObserver?.disconnect();
@@ -326,8 +339,10 @@ function main() {
         }
         const search = isGel && document.querySelector('div.searchArea');
         if (!dock || (search && search !== dock)) {
+            // Mount at the site shell, before the search form, tags or post have loaded.
+            const shell = document.getElementById(isGel ? 'container' : 'header');
             const host = isPost ? '#post-view, #navlinksContainer, #next_search_link, #prev_search_link' : '.thumbnail-container, .image-list, #post-list';
-            if (!search && !video && !image && !document.querySelector(host)) return;
+            if (!shell && !search && !video && !image && !document.querySelector(host)) return;
             // A late Gelbooru search form replaces the temporary dock, not the controls.
             if (dock) {
                 resize.unobserve(dock);
@@ -335,11 +350,14 @@ function main() {
             }
             dock = search || document.createElement('div');
             dock.classList.add('blu-dock');
-            if (!dock.isConnected) document.body.prepend(dock);
+            if (!dock.isConnected) (isGel && shell ? shell : document.body).prepend(dock);
             if (!isGel) mountRuleSearch();
             render();
             dock.append(toolbar);
             resize.observe(dock, { box: 'border-box' });
+        }
+        if (search && root.hasAttribute('data-blu-pending') && search.querySelector('form [type="submit"]')) {
+            revealSearch();
         }
         if (!isPost) {
             if (!isGel || search) startup.disconnect();
@@ -362,6 +380,7 @@ function main() {
 
     startup.observe(root, { childList: true, subtree: true });
     connect();
+    if (document.readyState !== 'loading') revealSearch();
     window.addEventListener('pagehide', cancel);
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;

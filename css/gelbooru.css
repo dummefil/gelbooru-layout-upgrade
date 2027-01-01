@@ -6,7 +6,20 @@ main > div[style*="padding: 20px"]:has(> a[rel~="nofollow"][target="_blank"]),
     display: none !important;
 }
 
-body .blu-dock > div { min-width: 0; }
+/* The placeholder and native search use the same grid row and wrap at the same width. */
+html[data-blu-pending] .searchArea:not(.blu-dock) { display: none !important; }
+html[data-blu-pending] .searchArea form:not(:has([type="submit"])) { visibility: hidden; }
+#container > .blu-dock { grid-column: 1 / -1; grid-row: 3; max-width: min(100%, 100vw); }
+#container > main { min-width: 0; }
+.image-container:has(img.fit-width) { max-width: 100%; }
+/* The native save-search icon is visible outside Focus. */
+html:not([data-blu-focus]) .blu-dock { --blu-bookmark: 52px; }
+body .blu-dock:not(:has(> div))::before { content: ""; }
+body .blu-dock::before, body .blu-dock > div {
+    width: calc(min(400px, 35vw) + 105px + 8px + var(--blu-bookmark, 0px));
+    min-width: 0;
+    min-height: 32px;
+}
 .searchArea #blu-toolbar { order: 1; }
 body .blu-dock form {
     margin: 0;
@@ -15,9 +28,15 @@ body .blu-dock form {
     gap: 8px;
 }
 body .blu-dock #tags-search {
-    width: min(400px, 35vw) !important;
+    flex: 1;
+    width: 100% !important;
     min-width: 0;
     box-sizing: border-box;
+    height: 32px;
+}
+body .blu-dock form [type="submit"] {
+    box-sizing: border-box;
+    width: 105px;
     height: 32px;
 }
 [data-blu-focus] :is(#long-notice, .navSubmenu, .topnav, #resize-link, #scrollebox),
@@ -26,7 +45,7 @@ body .blu-dock #tags-search {
 [data-blu-focus] .mainBodyPadding > br {
     display: none !important;
 }
-[data-blu-focus] #container > main { min-width: 0; margin: 0; }
+[data-blu-focus] #container > main { margin: 0; }
 [data-blu-focus] .mainBodyPadding {
     padding: 0;
     display: flex;
@@ -45,6 +64,5 @@ body .blu-dock #tags-search {
     }
 }
 @media (max-width: 850px) {
-    body .blu-dock #tags-search { width: 100% !important; }
-    body .blu-dock > div { width: 100%; }
+    body .blu-dock::before, body .blu-dock > div { width: 100%; }
 }

@@ -1,3 +1,6 @@
+/* Keep the sidebar copy out of the first frame until its form moves into the dock. */
+html[data-blu-pending] .sidebar .tag-search { display: none !important; }
+
 .blu-pool-notice,
 #status-notices > .blu-pool-notice + br,
 #status-notices > br:has(+ .blu-pool-notice:last-child),

@@ -72,13 +72,16 @@ test('Tampermonkey checks and downloads the latest release, not a pinned version
     assert.equal(header.match(/^\/\/ @downloadURL\s+(\S+)$/m)?.[1], latest);
 });
 
-test('document-start styles and late search buttons work while HTML is still loading', async t => {
-    const runAt = readFileSync(script, 'utf8').match(/^\/\/ @run-at\s+(\S+)$/m)?.[1];
-    assert.equal(runAt, 'document-start');
+const hold = '<script src="/hold.js"></script>';
+
+async function openWhileParsing(t, url, html, { width = 1280, focus = true } = {}) {
     const page = await newPage(t);
-    await page.addInitScript({ path: script });
+    await page.setViewportSize({ width, height: 844 });
+    // Use one init script: Playwright doesn't guarantee the order of multiple init scripts.
+    const init = focus ? '' : `localStorage.setItem('booru-layout-upgrade.settings', '{"focus":false}');\n`;
+    await page.addInitScript({ content: init + readFileSync(script, 'utf8') });
     const gate = Promise.withResolvers();
-    const html = rulePost.replace(links + image, '<script src="/hold.js"></script>');
+    t.after(gate.resolve);
     await page.route('**/*', route => {
         if (route.request().resourceType() === 'document') {
             return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' + html });
@@ -88,7 +91,19 @@ test('document-start styles and late search buttons work while HTML is still loa
         }
         return route.abort();
     });
-    await page.goto(rule, { waitUntil: 'commit' });
+    await page.goto(url, { waitUntil: 'commit' });
+    await page.locator('script[src="/hold.js"]').waitFor({ state: 'attached' });
+    async function resume() {
+        gate.resolve();
+        await page.waitForLoadState('load');
+    }
+    return { page, resume };
+}
+
+test('document-start styles and late search buttons work while HTML is still loading', async t => {
+    const runAt = readFileSync(script, 'utf8').match(/^\/\/ @run-at\s+(\S+)$/m)?.[1];
+    assert.equal(runAt, 'document-start');
+    const { page, resume } = await openWhileParsing(t, rule, rulePost.replace(links + image, hold));
     const ad = page.locator('#pv_leaderboard');
     await ad.waitFor({ state: 'attached' });
     assert.equal(await page.locator('#image').count(), 0);
@@ -109,12 +124,63 @@ test('document-start styles and late search buttons work while HTML is still loa
     assert.equal(await page.title(), 'NP');
     assert.equal(await page.evaluate(() => document.readyState), 'loading');
 
-    gate.resolve();
-    await page.waitForLoadState('load');
+    await resume();
     assert.equal(await bar.count(), 1);
     assert.equal(await page.locator('#blu-styles').count(), 1);
     await bar.locator('[data-action=next]').click();
     assert.equal(await page.title(), 'NPN');
+});
+
+test('Rule34 reserves the toolbar before the post and hides the partial sidebar search with Focus off', async t => {
+    const html = `<div id="header">Header</div><div class="sidebar"><div class="tag-search">
+        <form><input id="native-tags" name="tags">${hold}<input type="submit" value="Search"></form>
+        </div></div><div id="post-view">${links}${image}</div>`;
+    const { page, resume } = await openWhileParsing(t, rule, html, { focus: false });
+    const header = page.locator('#header');
+    assert.equal(await page.locator('#post-view').count(), 0);
+    assert.equal(await page.locator('#blu-toolbar').isVisible(), true);
+    assert.equal(await page.locator('#native-tags').isVisible(), false);
+    const before = await header.boundingBox();
+    assert.ok(before);
+    await resume();
+    assert.equal(await page.locator('.blu-dock #native-tags').isVisible(), true);
+    assert.equal(await page.locator('input[name=tags]').count(), 1);
+    assert.equal((await header.boundingBox()).y, before.y);
+});
+
+test('Gelbooru reserves space for the late search form at mobile and narrow desktop widths', async t => {
+    for (const [width, focus] of [[390, true], [900, true], [390, false], [900, false]]) {
+        const html = `<style>
+            body { margin: 0 }
+            #container { display: grid; grid-template-columns: auto }
+            .searchArea { grid-row: 3 }
+            main { grid-row: 4 }
+            .image-container { display: inline-block }
+            img.fit-width { width: 850px; max-width: 100% }
+        </style>
+            <div id="container"><main><div id="marker">Post</div>${hold}
+            <section class="image-container"><picture>${image.replace('<img ', '<img class="fit-width" ')}</picture></section>
+            </main></div>`;
+        const { page, resume } = await openWhileParsing(t, gel, html, { width, focus });
+        assert.equal(await page.locator('#blu-toolbar').isVisible(), true);
+        assert.equal(await page.locator('#image').count(), 0);
+        const markerY = () => page.locator('#marker').evaluate(async el => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return el.getBoundingClientRect().y;
+        });
+        const before = await markerY();
+        await page.locator('main').evaluate(el => el.insertAdjacentHTML('beforebegin',
+            '<div class="searchArea"><div><form><input id="tags-search" name="tags"></form></div></div>'));
+        assert.equal(await page.locator('#tags-search').isVisible(), false);
+        assert.equal(await markerY(), before);
+        await page.locator('.searchArea form').evaluate(form =>
+            form.insertAdjacentHTML('beforeend', '<input type="submit" value="Search">'));
+        assert.equal(await markerY(), before, `post moved at ${width}px (focus=${focus})`);
+        assert.equal(await page.locator('.searchArea #tags-search').isVisible(), true);
+        assert.equal(await page.locator('#blu-toolbar').count(), 1);
+        await resume();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
 });
 
 test('Rule34 top search submits tags from a post or gallery by Enter and Search', async t => {
