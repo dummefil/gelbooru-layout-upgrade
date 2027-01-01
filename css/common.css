@@ -39,8 +39,8 @@ body .blu-dock {
     color: inherit;
     font: inherit;
     white-space: nowrap;
-    cursor: pointer;
 }
+#blu-toolbar label, #blu-toolbar input { cursor: pointer; }
 #blu-toolbar button, #blu-toolbar input[type="number"] {
     border: 1px solid #525457;
     border-radius: 5px;
@@ -49,6 +49,8 @@ body .blu-dock {
     padding: 0 9px;
 }
 #blu-toolbar button { display: inline-flex; align-items: center; justify-content: center; }
+#blu-toolbar button:enabled { cursor: pointer !important; }
+#blu-toolbar button svg, #blu-toolbar button svg * { pointer-events: none; }
 #blu-toolbar button:disabled { opacity: .43; cursor: default; }
 #blu-toolbar button:enabled:hover { border-color: var(--accent); }
 #blu-toolbar :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

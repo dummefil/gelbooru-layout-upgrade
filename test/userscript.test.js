@@ -161,6 +161,23 @@ test('Rule34 follows a direct post link and keeps the search context', async t =
 
 const gelImage = gelPost(`<section class="image-container"><picture>${image}</picture></section>`);
 
+test('both arrows keep the pointer over the icon and the button padding', async t => {
+    for (const [url, html] of [[rule, rulePost], [gel, gelImage]]) {
+        const page = await open(t, url, html);
+        await page.addStyleTag({ content: 'button:hover, svg, path { cursor: default !important; }' });
+        for (const direction of ['prev', 'next']) {
+            const button = page.locator(`#blu-toolbar [data-action="${direction}"]`);
+            const { x, y, width, height } = await button.boundingBox();
+            for (const offset of [width / 2, 4]) {
+                const point = [x + offset, y + height / 2];
+                await page.mouse.move(...point);
+                const cursor = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, point);
+                assert.equal(cursor, 'pointer', `${url}: ${direction} at x=${offset}`);
+            }
+        }
+    }
+});
+
 test('Gelbooru hides both ads, keeps the image and search, and restores the header outside focus mode', async t => {
     const page = await open(t, gel, gelImage);
     assert.doesNotMatch((await page.locator('style').allTextContents()).join(''), /\.postViewSidebarRight/);
