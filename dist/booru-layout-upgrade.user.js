@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Booru Layout Upgrade — Gelbooru & Rule34
 // @namespace    https://github.com/dummefil/gelbooru-layout-upgrade
-// @version      2.0.9
+// @version      2.0.10
 // @updateURL    https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @downloadURL  https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @description  Focus view, cosmetic ad filtering and a slideshow for Gelbooru and Rule34 search results.
@@ -238,11 +238,30 @@
       render();
       if (target.name !== "focus") startSlider();
     });
+    const navigation = new MutationObserver(syncNavigation);
+    let links;
     function syncNavigation() {
+      if (!isPost) return;
+      const container = document.getElementById("navlinksContainer");
+      if (container && container !== links) {
+        navigation.disconnect();
+        navigation.observe(container.parentNode, { childList: true });
+        navigation.observe(container, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["style", "hidden", "aria-disabled", "href"]
+        });
+      }
+      links = container;
       updateNavigation();
-      if (!isPost || !settings.sliderEnabled) return;
-      if (current && !canMove("next")) stop("End of search results.");
-      else if (!current && (video || image) && canMove("next")) startSlider();
+      if (!settings.sliderEnabled) return;
+      if (current && !canMove("next")) {
+        if (!isGel && !document.getElementById("next_search_link")) cancel();
+        else stop("End of search results.");
+      } else if (!current && (video || image) && canMove("next")) {
+        startSlider();
+      }
     }
     function markPoolNotice() {
       const notices = document.querySelectorAll("#status-notices > div:not(:has(.status-notice)), #post-view .status-notice:not(#navlinksContainer)");
@@ -286,9 +305,7 @@
     const startup = new MutationObserver((records) => {
       if (records.some((record) => record.addedNodes.length)) connect();
     });
-    const navigation = new MutationObserver(syncNavigation);
     let noticeObserver;
-    let links;
     function connect() {
       if (!document.body) return;
       if (document.querySelector(".captcha-box")) {
@@ -344,17 +361,6 @@
       if (!isPost) {
         if (!isGel || search) startup.disconnect();
         return;
-      }
-      const container = document.getElementById("navlinksContainer");
-      if (container && container !== links) {
-        links = container;
-        navigation.disconnect();
-        navigation.observe(links, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["style", "hidden", "aria-disabled", "href"]
-        });
       }
       syncNavigation();
       if (!video && !image) return;

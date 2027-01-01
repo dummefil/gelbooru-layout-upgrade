@@ -255,6 +255,29 @@ test('Rule34 uses native search links even in focus mode; pausing cancels the im
     assert.equal(await page.title(), 'P');
 });
 
+test('Rule34 reconnects to replaced navigation and resumes a waiting slideshow once', async t => {
+    const empty = '<div id="navlinksContainer"></div>';
+    const page = await open(t, rule, rulePost.replace(links, empty));
+    const controls = page.locator('#navlinksContainer');
+    const next = page.locator('#blu-toolbar [data-action=next]');
+    const play = page.locator('#blu-toolbar [data-action=play]');
+    assert.equal(await next.isDisabled(), true);
+    await controls.evaluate((el, html) => { el.outerHTML = html; }, links);
+    assert.equal(await next.isEnabled(), true);
+    await next.click();
+    assert.equal(await page.title(), 'N');
+
+    await play.click();
+    await controls.evaluate((el, html) => { el.outerHTML = html; }, empty);
+    assert.equal(await next.isDisabled(), true);
+    assert.equal(await play.getAttribute('aria-pressed'), 'true');
+    await page.clock.runFor(3000);
+    assert.equal(await page.title(), 'N');
+    await controls.evaluate((el, html) => { el.innerHTML = html; }, searchButtons);
+    await page.clock.runFor(3000);
+    assert.equal(await page.title(), 'NN');
+});
+
 test('Rule34 skips images without waiting for the configured interval', async t => {
     const page = await open(t, rule, rulePost);
     const bar = page.locator('#blu-toolbar');

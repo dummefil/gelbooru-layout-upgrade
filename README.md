@@ -1,22 +1,20 @@
 # [Gelbooru](https://gelbooru.com) Layout Upgrade
 ### Introduction
-I was dissatisfied with Gelbooru lacking a slider option, so I created one. Additionally, I added some styles to achieve a minimalistic look.
+I wanted a slideshow on Gelbooru, so I made one. It works on Rule34 too.
 
-### Two Sets of Styles
-This repository contains two sets of styles: 'Minimal' and 'Minimalistic,' along with a script to enable them.
+### Focus
+Turn on **Focus** to hide the site menus and fit the post to your screen. Turn it off to bring the menus back.
 
 ### Pros
 1. Ability to skip video content.
 2. Ability to skip image content.
 3. Configurable slider delay.
-4. 'Minimalistic' style hides ads.
+4. Hides ads with or without Focus.
 
 ### Cons
-1. Heavy dependency on Gelbooru's exposed methods.
-2. May occasionally break. 🫣
-3. Mix of jQuery and plain JavaScript methods.
-4. Works only after a search is performed.
-5. Requires user permission for autoplay for the slider to function.
+1. Navigation on Gelbooru relies on its search API.
+2. The slideshow only works when you open a post from search results.
+3. If your browser blocks autoplay, you'll need to start the video yourself.
 
 ### Installation
 

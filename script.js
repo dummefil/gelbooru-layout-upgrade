@@ -243,12 +243,30 @@ function main() {
         if (target.name !== 'focus') startSlider();
     });
 
+    const navigation = new MutationObserver(syncNavigation);
+    let links;
     function syncNavigation() {
+        if (!isPost) return;
+        const container = document.getElementById('navlinksContainer');
+        if (container && container !== links) {
+            navigation.disconnect();
+            // Rule34 can replace the whole container, not just the links inside it.
+            navigation.observe(container.parentNode, { childList: true });
+            navigation.observe(container, {
+                childList: true, subtree: true, attributes: true,
+                attributeFilter: ['style', 'hidden', 'aria-disabled', 'href'],
+            });
+        }
+        links = container;
         updateNavigation();
-        if (!isPost || !settings.sliderEnabled) return;
-        // An empty container is not the end of the search: Rule34 inserts the links later.
-        if (current && !canMove('next')) stop('End of search results.');
-        else if (!current && (video || image) && canMove('next')) startSlider();
+        if (!settings.sliderEnabled) return;
+        if (current && !canMove('next')) {
+            // A missing link can be temporary. Only an explicitly disabled link signals the end.
+            if (!isGel && !document.getElementById('next_search_link')) cancel();
+            else stop('End of search results.');
+        } else if (!current && (video || image) && canMove('next')) {
+            startSlider();
+        }
     }
 
     // Rule34 uses the same notice class for pool, parent and navigation messages.
@@ -301,9 +319,7 @@ function main() {
     const startup = new MutationObserver(records => {
         if (records.some(record => record.addedNodes.length)) connect();
     });
-    const navigation = new MutationObserver(syncNavigation);
     let noticeObserver;
-    let links;
     function connect() {
         if (!document.body) return;
         if (document.querySelector('.captcha-box')) {
@@ -362,15 +378,6 @@ function main() {
         if (!isPost) {
             if (!isGel || search) startup.disconnect();
             return;
-        }
-        const container = document.getElementById('navlinksContainer');
-        if (container && container !== links) {
-            links = container;
-            navigation.disconnect();
-            navigation.observe(links, {
-                childList: true, subtree: true, attributes: true,
-                attributeFilter: ['style', 'hidden', 'aria-disabled', 'href'],
-            });
         }
         syncNavigation();
         if (!video && !image) return;
