@@ -1,38 +1,57 @@
 # Booru Layout Upgrade
 
-One Tampermonkey userscript for **Gelbooru** and **Rule34.xxx**. It includes the CSS; no Stylus, jQuery dependency or local server is needed to run it.
+Мне на Gelbooru не хватало слайд-шоу, вот и сделал. Заодно убрал рекламу и лишние панели. На Rule34 работает тот же скрипт.
 
-## Install
+## Как поставить
 
-1. Install [Tampermonkey](https://www.tampermonkey.net/). Disable the previous Gelbooru script and its Stylus styles to avoid duplicate controls and conflicting rules.
-2. [Install the latest userscript](https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js) and confirm in Tampermonkey. If the browser downloads the file instead, copy its contents into **Tampermonkey → Create a new script**, replacing the template, and save.
-3. Refresh a post or search results page. For previous/next navigation, open a post **from a search**.
+1. Поставь Tampermonkey для [Chrome / Brave](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) или [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/).
+2. Нажми **[Установить скрипт](https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js)**. Откроется Tampermonkey, там нажми **Установить**.
+3. Обнови вкладку с Gelbooru или Rule34. Всё.
 
-## Controls
+Если у тебя уже стояла старая версия для Gelbooru, отключи её и стили для этих сайтов в Stylus. Теперь всё в одном скрипте.
 
-- **Focus** hides the site menus, fits the post to the viewport and gives the tags a separate scroll area on desktop. Turn it off to access the original layout. Ad slots stay hidden in either mode. This is cosmetic filtering, not network blocking.
-- **‹ / ›** navigate the current search. A post without search context may have no neighbours.
-- **Slideshow** advances after the selected delay in milliseconds (default: 2000) for images, or at the end of a video. If autoplay is blocked, start the video manually. On a gallery this button only sets the preference for posts.
-- **Skip images / Skip videos** are mutually exclusive. Settings are saved separately on each site.
+## Как листать
 
-## GitHub Actions
+Открой пост из поиска и нажми **▶ Slideshow**. Картинки меняются каждые 2 секунды, видео проигрываются до конца. Хочешь медленнее — поменяй `2000` на `5000`. Будет 5 секунд.
 
-Each successful new commit on `main` publishes the tested userscript to [GitHub Releases](https://github.com/dummefil/gelbooru-layout-upgrade/releases). The builder increments the patch number from the latest reachable release tag (e.g. `v2.0.0` → `v2.0.1`). The tag and the bundled `@version` match. Rebuilding the same released commit keeps its version. Pull requests never publish releases.
+- **‹ / ›** — предыдущий и следующий пост.
+- **Skip images** — пропускать картинки, **Skip videos** — пропускать видео.
+- **Focus** — сними галочку, если нужно вернуть меню сайта.
 
-The version in [userscript.meta](./userscript.meta) sets the major/minor series and minimum patch. Change it only to start a new series or set a higher minimum. Run `git fetch --tags` before local builds; without Git history the builder uses the metadata version. Tampermonkey checks the latest release for updates.
+<details>
+<summary>Что делать, если не заработало</summary>
 
-[Build userscript](https://github.com/dummefil/gelbooru-layout-upgrade/actions/workflows/build.yml) runs on pushes, pull requests and manual dispatch. Open a successful run and download **booru-layout-upgrade.user.js** under **Artifacts**. The file is stored without a ZIP wrapper for 90 days. GitHub requires sign-in to download workflow artifacts.
+- **Файл просто скачался.** Открой его в текстовом редакторе и скопируй весь код. В Tampermonkey нажми «Создать новый скрипт», замени шаблон на скопированный код и сохрани.
+- **Панели нет.** В Chrome или Brave открой настройки расширения Tampermonkey, [разреши пользовательские скрипты](https://www.tampermonkey.net/faq.php#Q209) и обнови страницу.
+- **Стрелки серые.** Открой пост из результатов поиска, а не по прямой ссылке.
+- **Видео не стартует.** Нажми Play на самом видео.
 
-## Development
+</details>
 
-Edit [script.js](./script.js) for the shared behaviour and [userscript.meta](./userscript.meta) for the Tampermonkey header. The [builder](./build.mjs) embeds [common.css](./css/common.css), [gelbooru.css](./css/gelbooru.css) and [rule34.css](./css/rule34.css) as text. Only the common CSS and the matching site's CSS are injected.
+<details>
+<summary>Install in English</summary>
+
+1. Get Tampermonkey for [Chrome / Brave](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/).
+2. [Open the script](https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js) and click **Install** in Tampermonkey.
+3. Refresh Gelbooru or Rule34, open a post from search results and click **▶ Slideshow**.
+
+If you used the old Gelbooru script or Stylus styles, disable them first.
+
+</details>
+
+<details>
+<summary>Как собрать самому</summary>
+
+Для установки это не нужно. Если хочешь что-то поменять, код в [script.js](./script.js), стили в [css](./css).
 
 ```sh
+git fetch --tags
 npm ci
 npm run build
 ```
 
-The only installable output is [dist/booru-layout-upgrade.user.js](./dist/booru-layout-upgrade.user.js). Rebuild it after source changes; do not edit the bundle by hand.
+Готовый файл — [dist/booru-layout-upgrade.user.js](./dist/booru-layout-upgrade.user.js). Для локальной разработки — `npm run dev`. Для тестов один раз выполни `npx playwright install chromium`, потом `npm test`.
 
-- `npm run dev` serves the userscript on [localhost:6868](http://127.0.0.1:6868/booru-layout-upgrade.user.js) and rebuilds on request.
-- `npx playwright install chromium` once, then `npm test` rebuilds and runs the [offline browser tests](./test/userscript.test.js) against mocked pages.
+[GitHub Actions](https://github.com/dummefil/gelbooru-layout-upgrade/actions/workflows/build.yml) собирает и проверяет скрипт. После успешного пуша в `main` новая версия попадает в [Releases](https://github.com/dummefil/gelbooru-layout-upgrade/releases). Последнее число версии растёт автоматически. В [userscript.meta](./userscript.meta) меняй версию, только если хочешь перейти, например, с `2.0.x` на `2.1.0`.
+
+</details>

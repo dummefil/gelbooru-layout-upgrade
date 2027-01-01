@@ -18,8 +18,9 @@ function userscriptHeader() {
         .split('\n').find(tag => /^v\d+\.\d+\.\d+$/.test(tag));
     if (!latest) return header;
 
+    // Every main push can create a release. Ignore only the generated bundle itself.
     const rebuild = git('tag', '--points-at', 'HEAD', '--list', latest) &&
-        !git('diff', '--name-only', 'HEAD', '--', 'userscript.meta', 'build.mjs', 'script.js', 'css');
+        !git('diff', '--name-only', 'HEAD', '--', '.', ':(exclude)dist/**');
     const patch = Math.max(Number(minimum), Number(latest.split('.')[2]) + (rebuild ? 0 : 1));
     return header.replace(version[0], `// @version      ${series}.${patch}`);
 }
