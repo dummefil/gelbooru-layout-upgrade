@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Booru Layout Upgrade — Gelbooru & Rule34
 // @namespace    https://github.com/dummefil/gelbooru-layout-upgrade
-// @version      2.0.2
+// @version      2.0.3
 // @updateURL    https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @downloadURL  https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js
 // @description  Focus view, cosmetic ad filtering and a slideshow for Gelbooru and Rule34 search results.

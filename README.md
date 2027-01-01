@@ -1,57 +1,55 @@
-# Booru Layout Upgrade
+# [Gelbooru](https://gelbooru.com) Layout Upgrade
+### Introduction
+I was dissatisfied with Gelbooru lacking a slider option, so I created one. Additionally, I added some styles to achieve a minimalistic look.
 
-Мне на Gelbooru не хватало слайд-шоу, вот и сделал. Заодно убрал рекламу и лишние панели. На Rule34 работает тот же скрипт.
+### Two Sets of Styles
+This repository contains two sets of styles: 'Minimal' and 'Minimalistic,' along with a script to enable them.
 
-## Как поставить
+### Pros
+1. Ability to skip video content.
+2. Ability to skip image content.
+3. Configurable slider delay.
+4. 'Minimalistic' style hides ads.
+
+### Cons
+1. Heavy dependency on Gelbooru's exposed methods.
+2. May occasionally break. 🫣
+3. Mix of jQuery and plain JavaScript methods.
+4. Works only after a search is performed.
+5. Requires user permission for autoplay for the slider to function.
+
+### Installation
+
+[![Install userscript](./images/install.svg)](https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js)
+
+1. Install Tampermonkey for [Chrome / Brave](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/).
+2. Click **Install userscript** above, then **Install** in Tampermonkey.
+3. Refresh Gelbooru or Rule34, open a post from search results and click **▶ Slideshow**.
+
+One script works on both sites. If you used the old Gelbooru script or Stylus styles, disable them first.
+
+<details>
+<summary>Как установить</summary>
 
 1. Поставь Tampermonkey для [Chrome / Brave](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) или [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/).
 2. Нажми **[Установить скрипт](https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js)**. Откроется Tampermonkey, там нажми **Установить**.
-3. Обнови вкладку с Gelbooru или Rule34. Всё.
+3. Обнови вкладку с Gelbooru или Rule34. Открой пост из поиска и нажми **▶ Slideshow**.
 
-Если у тебя уже стояла старая версия для Gelbooru, отключи её и стили для этих сайтов в Stylus. Теперь всё в одном скрипте.
-
-## Как листать
-
-Открой пост из поиска и нажми **▶ Slideshow**. Картинки меняются каждые 2 секунды, видео проигрываются до конца. Хочешь медленнее — поменяй `2000` на `5000`. Будет 5 секунд.
-
-- **‹ / ›** — предыдущий и следующий пост.
-- **Skip images** — пропускать картинки, **Skip videos** — пропускать видео.
-- **Focus** — сними галочку, если нужно вернуть меню сайта.
-
-<details>
-<summary>Что делать, если не заработало</summary>
-
-- **Файл просто скачался.** Открой его в текстовом редакторе и скопируй весь код. В Tampermonkey нажми «Создать новый скрипт», замени шаблон на скопированный код и сохрани.
-- **Панели нет.** В Chrome или Brave открой настройки расширения Tampermonkey, [разреши пользовательские скрипты](https://www.tampermonkey.net/faq.php#Q209) и обнови страницу.
-- **Стрелки серые.** Открой пост из результатов поиска, а не по прямой ссылке.
-- **Видео не стартует.** Нажми Play на самом видео.
+Если у тебя уже стоял старый скрипт для Gelbooru, отключи его и стили для этих сайтов в Stylus. Теперь всё в одном скрипте.
 
 </details>
 
-<details>
-<summary>Install in English</summary>
+### Visuals
+#### Minimal Styles
+##### Gallery View
+![minimal_gallery](./images/minimal_gallery.png)
 
-1. Get Tampermonkey for [Chrome / Brave](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo) or [Firefox](https://addons.mozilla.org/firefox/addon/tampermonkey/).
-2. [Open the script](https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js) and click **Install** in Tampermonkey.
-3. Refresh Gelbooru or Rule34, open a post from search results and click **▶ Slideshow**.
+##### Image View
+![minimal_image](./images/minimal_image.png)
 
-If you used the old Gelbooru script or Stylus styles, disable them first.
+#### Minimalistic Styles
+##### Gallery View
+![minimalistic_gallery](./images/minimalistic_gallery.png)
 
-</details>
-
-<details>
-<summary>Как собрать самому</summary>
-
-Для установки это не нужно. Если хочешь что-то поменять, код в [script.js](./script.js), стили в [css](./css).
-
-```sh
-git fetch --tags
-npm ci
-npm run build
-```
-
-Готовый файл — [dist/booru-layout-upgrade.user.js](./dist/booru-layout-upgrade.user.js). Для локальной разработки — `npm run dev`. Для тестов один раз выполни `npx playwright install chromium`, потом `npm test`.
-
-[GitHub Actions](https://github.com/dummefil/gelbooru-layout-upgrade/actions/workflows/build.yml) собирает и проверяет скрипт. После успешного пуша в `main` новая версия попадает в [Releases](https://github.com/dummefil/gelbooru-layout-upgrade/releases). Последнее число версии растёт автоматически. В [userscript.meta](./userscript.meta) меняй версию, только если хочешь перейти, например, с `2.0.x` на `2.1.0`.
-
-</details>
+##### Image View
+![minimalistic_image](./images/minimalistic_image.png)
