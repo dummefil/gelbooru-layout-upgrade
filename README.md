@@ -5,7 +5,7 @@ One Tampermonkey userscript for **Gelbooru** and **Rule34.xxx**. It includes the
 ## Install
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/). Disable the previous Gelbooru script and its Stylus styles to avoid duplicate controls and conflicting rules.
-2. Open [the built userscript](./dist/booru-layout-upgrade.user.js), copy the whole file into **Tampermonkey → Create a new script**, replacing the template, and save.
+2. [Install the latest userscript](https://github.com/dummefil/gelbooru-layout-upgrade/releases/latest/download/booru-layout-upgrade.user.js) and confirm in Tampermonkey. If the browser downloads the file instead, copy its contents into **Tampermonkey → Create a new script**, replacing the template, and save.
 3. Refresh a post or search results page. For previous/next navigation, open a post **from a search**.
 
 ## Controls
@@ -16,6 +16,8 @@ One Tampermonkey userscript for **Gelbooru** and **Rule34.xxx**. It includes the
 - **Skip images / Skip videos** are mutually exclusive. Settings are saved separately on each site.
 
 ## GitHub Actions
+
+Successful builds on `main` publish the tested userscript to [GitHub Releases](https://github.com/dummefil/gelbooru-layout-upgrade/releases). To publish a new version, bump `@version` in [userscript.meta](./userscript.meta) and rebuild. The release tag follows that version (e.g. `v2.0.0`); existing releases are never overwritten.
 
 [Build userscript](https://github.com/dummefil/gelbooru-layout-upgrade/actions/workflows/build.yml) runs on pushes, pull requests and manual dispatch. Open a successful run and download **booru-layout-upgrade.user.js** under **Artifacts**. The file is stored without a ZIP wrapper for 90 days. GitHub requires sign-in to download workflow artifacts.
 
