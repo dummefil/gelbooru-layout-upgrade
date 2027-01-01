@@ -117,6 +117,42 @@ test('document-start styles and late search buttons work while HTML is still loa
     assert.equal(await page.title(), 'NPN');
 });
 
+test('Rule34 top search submits tags from a post or gallery by Enter and Search', async t => {
+    const list = '<div id="content"><div class="image-list"><span class="thumb">Result</span></div></div>';
+    for (const [query, html] of [['s=view&id=11', rulePost], ['s=list&pid=42', list]]) {
+        const page = await open(t, `https://rule34.xxx/index.php?page=post&${query}&tags=blue_sky+red%2Bgreen+`, html);
+        await page.setViewportSize({ width: 390, height: 844 });
+        const form = page.locator('.blu-dock form');
+        const input = form.locator('input[name=tags]');
+        assert.equal(await form.count(), 1);
+        assert.equal(await input.inputValue(), 'blue_sky red+green');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await input.fill('blue+green -red');
+        if (html === rulePost) await input.press('Enter');
+        else await form.locator('[type=submit]').click();
+        await page.waitForURL(url => url.searchParams.get('tags') === 'blue+green -red');
+        const url = new URL(page.url());
+        assert.equal(url.pathname, '/index.php');
+        assert.deepEqual(Object.fromEntries(url.searchParams), { page: 'post', s: 'list', tags: 'blue+green -red' });
+    }
+});
+
+test('Rule34 reuses the native search form with its autocomplete and submit handler', async t => {
+    const native = `<div class="tag-search"><form id="native-search">
+        <div class="awesomplete"><input name="tags" type="text"><ul></ul></div>
+        <input type="submit" value="Search">
+    </form></div>
+    <script>document.getElementById('native-search').addEventListener('submit', event => {
+        event.preventDefault();
+        document.title = event.target.elements.tags.value;
+    });</script>`;
+    const page = await open(t, rule, rulePost.replace('>Tags</div>', '>' + native + '</div>'));
+    assert.equal(await page.locator('input[name=tags]').count(), 1);
+    await page.locator('.blu-dock .awesomplete input[name=tags]').fill('new_tag');
+    await page.locator('.blu-dock [type=submit]').click();
+    assert.equal(await page.title(), 'new_tag');
+});
+
 test('Rule34 uses native search links even in focus mode; pausing cancels the image timer', async t => {
     const page = await open(t, rule, rulePost);
     const bar = page.locator('#blu-toolbar');

@@ -240,6 +240,42 @@ function main() {
         else if (!current && (video || image) && canMove('next')) startSlider();
     }
 
+    function mountRuleSearch() {
+        const search = document.createElement('div');
+        search.id = 'blu-search';
+        dock.prepend(search);
+
+        // The sidebar may not have been parsed yet. The top search works immediately.
+        search.innerHTML = `
+            <form action="/index.php" method="get" role="search">
+                <input type="hidden" name="page" value="post">
+                <input type="hidden" name="s" value="list">
+                <input type="text" name="tags" aria-label="Search tags" placeholder="Search tags">
+                <input type="submit" value="Search">
+            </form>`;
+        const field = search.querySelector('[name="tags"]');
+        field.value = params.get('tags')?.trim() ?? '';
+
+        // Move the original controls, not a clone, to retain autocomplete and site handlers.
+        const observer = new MutationObserver(adoptSearch);
+        function adoptSearch() {
+            const native = document.querySelector('.sidebar .tag-search');
+            const input = native?.querySelector('form input[name="tags"]');
+            if (!input?.form?.querySelector('[type="submit"]')) return;
+            observer.disconnect();
+            const focused = document.activeElement === field;
+            if (focused || field.value || params.has('tags')) input.value = field.value;
+            if (!input.hasAttribute('aria-label')) input.setAttribute('aria-label', 'Search tags');
+            search.replaceChildren(native);
+            if (focused) input.focus({ preventScroll: true });
+        }
+        if (document.readyState === 'loading') {
+            observer.observe(document.body, { childList: true, subtree: true });
+            document.addEventListener('DOMContentLoaded', () => observer.disconnect(), { once: true });
+        }
+        adoptSearch();
+    }
+
     // Media, search and navigation can arrive in any order, even after the initial HTML.
     const startup = new MutationObserver(records => {
         if (records.some(record => record.addedNodes.length)) connect();
@@ -281,6 +317,7 @@ function main() {
             dock = search || document.createElement('div');
             dock.classList.add('blu-dock');
             if (!dock.isConnected) document.body.prepend(dock);
+            if (!isGel) mountRuleSearch();
             render();
             dock.append(toolbar);
             resize.observe(dock, { box: 'border-box' });
